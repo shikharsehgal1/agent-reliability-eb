@@ -2,12 +2,16 @@
 "gpt-4o-airline","unpooled",0,0,NA,NA,NA,NA,NA
 "gpt-4o-airline","betabinom",0,0,NA,NA,NA,NA,NA
 "gpt-4o-airline","npmle",0,0,NA,NA,NA,NA,NA
+"gpt-4o-airline","npmle_ash",0,0,NA,NA,NA,NA,NA
 "gpt-4o-retail","unpooled",0,0,NA,NA,NA,NA,NA
 "gpt-4o-retail","betabinom",0,0,NA,NA,NA,NA,NA
 "gpt-4o-retail","npmle",0,0,NA,NA,NA,NA,NA
+"gpt-4o-retail","npmle_ash",0,0,NA,NA,NA,NA,NA
 "sonnet-35-new-airline","unpooled",0,0,NA,NA,NA,NA,NA
 "sonnet-35-new-airline","betabinom",0,0,NA,NA,NA,NA,NA
 "sonnet-35-new-airline","npmle",0.414285714285714,17,0.942567250496199,0.551724137931034,0.127279486103445,0.793103448275862,0.0628484741495875
+"sonnet-35-new-airline","npmle_ash",0,0,NA,NA,NA,NA,NA
 "sonnet-35-new-retail","unpooled",0,0,NA,NA,NA,NA,NA
 "sonnet-35-new-retail","betabinom",0,0,NA,NA,NA,NA,NA
 "sonnet-35-new-retail","npmle",9.35714285714286,88,0.761662179612513,0.670229007633588,0.0482035270977699,0.876717557251908,0.0184915935344733
+"sonnet-35-new-retail","npmle_ash",0,0,NA,NA,NA,NA,NA

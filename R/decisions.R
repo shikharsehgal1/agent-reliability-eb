@@ -35,13 +35,33 @@ reject_lfdr_threshold <- function(lfdr, q) lfdr <= q
 # G. No assumption about the shape of G and no consistency of an estimator is needed.
 # Caveats: G is restricted to a fine grid (an inner approximation of the sup), and the
 # guarantee is for FDR averaged over theta ~ G, not conditional on fixed theta's.
-reject_robust <- function(x, k, q, tau, grid, rule = c("threshold", "stepup")) {
-  rule <- match.arg(rule)
-  con <- cp_box_constraints(x, k, alpha = q / 2)
-  # For the threshold rule only U_i <= q/2 matters; for step-up, values above the
+#
+# The split of q is a choice: any box level alpha = s * q with threshold (1 - s) * q gives
+# FDR <= alpha + (1 - s) q = q by the same argument (box_share = s, default 1/2). The box
+# can be the Clopper-Pearson cell box or the DKW band on the CDF (box = "dkw").
+reject_robust <- function(x, k, q, tau, grid, rule = c("threshold", "stepup"),
+                          box_share = 0.5, box = c("cp", "dkw")) {
+  rule <- match.arg(rule); box <- match.arg(box)
+  alpha <- box_share * q; cut <- (1 - box_share) * q
+  con <- if (box == "cp") cp_box_constraints(x, k, alpha = alpha) else dkw_constraints(x, k, alpha = alpha)
+  # For the threshold rule only U_i <= cut matters; for step-up, values above the
   # stopping point are set to 1, which can only lose power.
-  U <- robust_lfdr_upper(x, k, con, grid, tau, stop_above = q / 2)
-  if (rule == "threshold") U <= q / 2 else reject_lfdr_stepup(U, q / 2)
+  U <- robust_lfdr_upper(x, k, con, grid, tau, stop_above = cut)
+  if (rule == "threshold") U <= cut else reject_lfdr_stepup(U, cut)
+}
+
+# Support-line procedure (Soloff, Xiang and Fithian, 2024; Week 7): reject the R*
+# smallest p-values, R* = argmax_k (k q / m - p_(k)) with p_(0) = 0. Controls the
+# boundary FDR (the chance the least promising rejection is null) at pi0 * q for
+# independent uniform null p-values; with discrete super-uniform p-values it is
+# conservative. It always rejects a subset of BH.
+reject_support_line <- function(p, q) {
+  m <- length(p); o <- order(p)
+  z <- c(0, seq_len(m) * q / m - p[o])
+  R <- which.max(z) - 1
+  rej <- logical(m)
+  if (R > 0) rej[o[seq_len(R)]] <- TRUE
+  rej
 }
 
 # Step-up rule: reject the largest set of smallest lfdr values whose average is <= q.

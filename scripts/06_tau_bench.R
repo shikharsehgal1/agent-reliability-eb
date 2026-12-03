@@ -42,12 +42,17 @@ for (f in files) {
     lf_np <- lfdr_npmle(fit_np, x, k, tau)
     lf_bb <- lfdr_betabinom(fit_bb, x, k, tau)
     lf_un <- lfdr_unpooled(x, k, tau)
+    # ASH-style conservative NPMLE (lambda0 = 10 on the mass at or below tau; Week 4)
+    fit_ash <- fit_npmle(x, k, grid = grid, null_penalty = 9, penalty_tau = tau)
+    lf_ash <- lfdr_npmle(fit_ash, x, k, tau)
     p <- pval_exact_binom(x, k, tau)
     rows[[length(rows) + 1]] <- data.frame(
       data = name, J = length(x), k = paste(unique(k), collapse = "/"), tau = tau, q = q,
       all_success_tasks = sum(x == k),
       npmle_calls = sum(lf_np <= q), betabinom_calls = sum(lf_bb <= q),
       unpooled_calls = sum(lf_un <= q), BH_calls = sum(reject_bh(p, q)),
+      SL_calls = sum(reject_support_line(p, q)), npmle_ash_calls = sum(lf_ash <= q),
+      npmle_ash_lfdr_all_success = lfdr_npmle(fit_ash, k[1], k[1], tau),
       npmle_lfdr_all_success = lfdr_npmle(fit_np, k[1], k[1], tau),
       betabinom_lfdr_all_success = lfdr_betabinom(fit_bb, k[1], k[1], tau),
       unpooled_lfdr_all_success = lfdr_unpooled(k[1], k[1], tau),

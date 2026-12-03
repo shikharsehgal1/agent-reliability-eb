@@ -56,9 +56,10 @@
 - F-modeling (a Robbins / Tweedie-style formula) would need the count distribution with k+1 tries, which we never observe. So we have to model G.
 
 **(v) What would you do next?**
-- A margin hypothesis theta > 0.9 + delta, to soften the sharp threshold.
+- A decision rule based on a margin, e.g. call reliable if Pr(theta <= 0.85 | X) <= 0.1. I showed its target is identified; I have not yet studied its FDR/power.
+- Model correlated tries (e.g. beta-binomial within a task), the analogue of week 5's empirical null.
 - Spend extra tries adaptively on borderline tasks, modelling the stopping rule.
-- Tighter confidence sets for G than the Bonferroni box.
+- Tighter confidence sets for G (a likelihood-ratio set; the DKW band was not tighter).
 - More models and benchmarks with more tries per task.
 
 ## Other likely questions
@@ -91,3 +92,26 @@
 - Yes, and that is the point.
 - The fitted G put 58% of its mass at 0.8925, just below 0.9, so the answer depends on which side of the threshold one atom sits.
 - The data cannot tell 0.8925 from 0.91.
+
+**Did you try ASH's conservative prior (week 4)?**
+- Yes. ASH puts a Dirichlet penalty (lambda0 = 10) on the null weight so lfdr errs on the conservative side. Here the "null" is theta <= 0.9, so the penalty is 9 * log G([0, 0.9]).
+- On tau-bench (Sonnet retail) the penalized fit is statistically indistinguishable from the NPMLE (log-likelihood 0.40 lower, LR p = 0.37), yet it moves G([0, 0.9]) from 0.55 to 0.85 and the lfdr of an 8/8 task from 0.05 to 0.55. So it makes no calls. That is the identification problem again: the data do not care where the mass near 0.9 sits.
+- In simulation with independent runs it kept FDR low (max 0.008 in the follow-up design vs 0.17 for plain NPMLE), at some power cost. Full 105-setting design, tau = 0.9: worst FDR 0.018 with lambda0 = 10 (0.034 with lambda0 = 4) vs 0.20 for NPMLE; never significantly above 0.1. But average power fell from 0.37 to 0.12, below the oracle's 0.30. Correlated tries still break it (FDR 0.44 at k = 30).
+
+**What is the support-line procedure?**
+- Soloff, Xiang and Fithian (2024), week 7: reject the R smallest p-values where R maximizes R*q/m − p_(R). It controls bFDR-style error at the boundary and always rejects a subset of BH.
+- Here it made no calls at k <= 20 (like BH), and at k = 30 slightly less power than BH (0.78 vs 0.82).
+
+**Why not use a DKW band instead of the Clopper–Pearson box?**
+- I tried it. It covered the true lfdr always, but its intervals were wider (0.57–0.69 vs 0.38–0.48) and the robust rule had less power (0.55 vs 0.77 at k = 30, tau = 0.8). With only k + 1 cells, a cell-wise box uses the binomial structure better.
+
+**How should q be split between the box and the threshold?**
+- Spending less on the box helps: alpha = q/4 raised power from 0.04 to 0.19 (k = 30, tau = 0.9, separated G), FDR still <= 0.002. alpha = 3q/4 gave no calls.
+
+**What happens when tries are correlated?**
+- Within-task correlation 0.3 makes counts overdispersed. At k = 30 it broke every rule: NPMLE 0.47, BH 0.27, BY 0.11, box-robust 0.11–0.32, and even the oracle lfdr (which assumes binomial) 0.36.
+- Guarantees are only as good as the binomial assumption, just as BH on z-values is only as good as the theoretical null (week 5).
+
+**What question CAN the data answer?**
+- For G massed near 0.9, k = 8, an 8/8 task: Pr(theta <= 0.90 | X) is identified only to width 0.95; Pr(theta <= 0.85 | X) to 0.20; expected shortfall E[(0.9 − theta)+ | X] to 0.011; posterior mean to 1e-5.
+- About half (median 54%) of the NPMLE's false calls were near misses with theta in (0.85, 0.9].

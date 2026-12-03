@@ -45,13 +45,17 @@ read_runs <- function(f) {
 }
 
 # Lfdr and posterior predictive Pr(next m runs all succeed) for each pooled method.
+# npmle_ash: NPMLE with ASH's lambda0 = 10 penalty on the mass at or below tau (Week 4).
 call_summaries <- function(x, k, est, m) {
+  fit_ash <- fit_npmle(x, k, grid = grid, null_penalty = 9, penalty_tau = tau)
   list(lfdr = list(unpooled = lfdr_unpooled(x, k, tau),
                    betabinom = lfdr_betabinom(est$fit_bb, x, k, tau),
-                   npmle = lfdr_npmle(est$fit_np, x, k, tau)),
+                   npmle = lfdr_npmle(est$fit_np, x, k, tau),
+                   npmle_ash = lfdr_npmle(fit_ash, x, k, tau)),
        pred_all = list(unpooled = post_moment_beta(1, 1, x, k, m),
                        betabinom = post_moment_betabinom(est$fit_bb, x, k, m),
-                       npmle = post_moment_npmle(est$fit_np, x, k, m)))
+                       npmle = post_moment_npmle(est$fit_np, x, k, m),
+                       npmle_ash = post_moment_npmle(fit_ash, x, k, m)))
 }
 
 full_rows <- list(); fitted_G <- list(); task_loss <- list(); call_rows <- list()
@@ -70,7 +74,7 @@ for (f in files) {
     data = name, task = as.integer(rownames(Y)), x = x, k = k,
     mle = est$mle, unpooled = est$unpooled, betabinom = est$betabinom, npmle = est$npmle,
     lfdr_unpooled = cs$lfdr$unpooled, lfdr_betabinom = cs$lfdr$betabinom,
-    lfdr_npmle = cs$lfdr$npmle)
+    lfdr_npmle = cs$lfdr$npmle, lfdr_npmle_ash = cs$lfdr$npmle_ash)
   keep <- est$fit_np$w > 1e-4
   fitted_G[[name]] <- data.frame(data = name, theta = est$fit_np$grid[keep],
                                  weight = est$fit_np$w[keep],
@@ -122,7 +126,7 @@ ratio_se <- function(a, n, cluster) {
   c(r, if (T > 1) sqrt(T / (T - 1) * sum((A - r * N)^2)) / sum(N) else NA_real_)
 }
 call_tab <- do.call(rbind, lapply(names(files_J), function(nm) {
-  do.call(rbind, lapply(c("unpooled", "betabinom", "npmle"), function(meth) {
+  do.call(rbind, lapply(c("unpooled", "betabinom", "npmle", "npmle_ash"), function(meth) {
     g <- calls[calls$data == nm & calls$method == meth, ]
     n_splits <- choose(files_J[[nm]]["k"], files_J[[nm]]["k"] / 2)
     if (!nrow(g)) return(data.frame(data = nm, method = meth, mean_called = 0, distinct_tasks = 0,

@@ -99,7 +99,13 @@ Rscript scripts/run_all.R        # tests, examples, simulation, sensitivity, fig
 scenario in `results/raw/`), `03_grid_sensitivity.R`, `04_stability.R`,
 `06_tau_bench.R` and `07_tau_bench_estimation.R` (if the data were fetched),
 `08_estimation_sim.R` (~12 min; cached in `results/tables/estimation_*.csv`, set
-`RERUN=1` to recompute), `05_figures_tables.R`. Set
+`RERUN=1` to recompute), `05_figures_tables.R`. Three follow-up studies are run
+separately because they take long: `09_followups_sim.R` (dependence at k = 30, the
+q split and DKW band of the box-robust rule, ASH-style penalty, support line; ~65 min),
+`10_coverage_margin.R` (interval coverage at every count, margin identification,
+near-miss decomposition, figure 14; ~6 min) and `11_ash_penalty_sim.R` (ASH-style
+conservative NPMLE on the full 105-cell design). `run_all.R` runs them when
+`FOLLOWUPS=1`. Set
 `NREP=20` for a quick pass. Every replicate has its own seed
 (`100000 * scenario_id + replicate`), so results do not depend on parallel scheduling.
 
@@ -116,7 +122,7 @@ R/            mixing.R       Beta-mixture G, exact oracle lfdr and marginals
               scenarios.R    the factorial design
               replicate.R    one replicate; aggregation with Monte Carlo SEs
               estimation.R   posterior means / moments (task-level estimation of theta)
-scripts/      01..08, run_all.R, install_deps.R, fetch_tau_bench.sh
+scripts/      01..11, run_all.R, install_deps.R, fetch_tau_bench.sh
 tests/        testthat suite (formulas, normalisation, NPMLE, LP bounds, reproducibility)
 results/      tables/*.csv, figures/*.png, summary.md (all generated)
 report/       final_report.tex / .pdf (final course report; build with `tectonic`)
@@ -169,6 +175,14 @@ any call at q = 0.10 in the small-k cells.
   0.004 at q = 0.10, but at tau = 0.9 it made no calls at all unless k = 30.
 * On public tau-bench data (k = 4 or 8), no reliability call at tau = 0.9 is
   supported once uncertainty in the marginal is accounted for.
+* **Ask about a margin.** For an all-success task with G massed near tau and k = 8,
+  the identified set for Pr(theta <= 0.90 | X) has width 0.95, for
+  Pr(theta <= 0.85 | X) 0.20, for the expected shortfall E[(0.9 - theta)+ | X] 0.011.
+* An ASH-style null penalty (Stephens 2017, lambda0 = 10) makes the NPMLE lfdr
+  conservative; on tau-bench it fits as well as the NPMLE (LR p = 0.37 on Sonnet
+  retail) and makes no calls. See `results/tables/ash_penalty_sim.csv`.
+* Within-task run correlation 0.3 at k = 30 broke every rule, including BH (FDR 0.27)
+  and the box-robust rule (0.11-0.32): their guarantees assume binomial runs.
 
 Every table, with Monte Carlo SEs, is in `results/summary.md`.
 
@@ -186,6 +200,7 @@ Every table, with Monte Carlo SEs, is in `results/summary.md`.
 11. `fig11_tau_bench_heldout_mse.png`: held-out MSE of each estimator.
 12. `fig12_estimation_mse.png`: simulated MSE relative to the oracle posterior mean.
 13. `fig13_identification_postmean_vs_lfdr.png`: identified-set width, posterior mean vs lfdr.
+14. `fig14_margin_identification.png`: identified-set width for sharp, margin, shortfall and mean questions.
 
 The cache in `results/raw/` is keyed by scenario id and NREP only, not by code
 version. Delete it after changing any code in `R/`.

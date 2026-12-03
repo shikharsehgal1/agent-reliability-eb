@@ -107,3 +107,23 @@ test_that("box-robust rule keeps FDR <= q in the hard near-tau, heterogeneous-k 
   se <- apply(fdp, 1, sd) / sqrt(ncol(fdp))
   expect_lt(mean(fdp["robust", ]), 0.1 + 3 * se[["robust"]])
 })
+
+test_that("DKW band covers the true CDF and its interval contains the identified set", {
+  set.seed(22)
+  G <- G_library$overlap_hi
+  F <- cumsum(oracle_marginal(5, G))[1:5]
+  cover <- replicate(300, {
+    d <- simulate_dataset(200, "5", G)
+    b <- dkw_constraints(d$x, d$k, 0.10)[[1]]
+    all(b$lower <= F & F <= b$upper)
+  })
+  expect_gte(mean(cover), 0.90 - 3 * sqrt(0.09 / 300))
+  g <- make_grid(M = 201, taus = 0.9)
+  d <- simulate_dataset(300, "5", G)
+  A <- lfdr_bounds(5, 5, marginal_constraints(list("5" = oracle_marginal(5, G))), g, 0.9)
+  band <- dkw_constraints(d$x, d$k, 0.05)
+  B <- lfdr_bounds(5, 5, band, g, 0.9)
+  # When the band covers the true CDF, every G with the true marginal is feasible.
+  if (all(band[[1]]$lower <= F & F <= band[[1]]$upper))
+    expect_true(B$lower <= A$lower + 1e-7 && A$upper <= B$upper + 1e-7)
+})

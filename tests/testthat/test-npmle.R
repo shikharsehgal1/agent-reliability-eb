@@ -61,3 +61,14 @@ test_that("Beta-binomial fit recovers Beta parameters and flags the no-overdispe
   fit0 <- fit_betabinom(x, rep(10, 2000))
   expect_true(fit0$flags[["phi_upper"]])
 })
+
+test_that("ASH-style null penalty raises null mass and lfdr, and keeps a certified gap", {
+  set.seed(23)
+  d <- simulate_dataset(200, "8", G_library$separated_hi)
+  g <- make_grid(M = 201, taus = 0.9)
+  f0 <- fit_npmle(d$x, d$k, grid = g)
+  f9 <- fit_npmle(d$x, d$k, grid = g, null_penalty = 9)
+  expect_gt(sum(f9$w[g <= 0.9]), sum(f0$w[g <= 0.9]))
+  expect_gte(lfdr_npmle(f9, 8, 8, 0.9), lfdr_npmle(f0, 8, 8, 0.9) - 1e-8)
+  expect_lt(f9$kkt_gap, 1e-5)
+})

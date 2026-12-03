@@ -1,0 +1,4 @@
+"rule","cells","cells_mFDR_above_q","cells_serious_above_q","max_mFDR","max_serious","median_share_near"
+"betabinom:threshold",105,13,2,0.56,0.42,0.75531914893617
+"npmle:stepup",105,78,51,0.725,0.536585365853659,0.378175920920535
+"npmle:threshold",105,56,33,0.694444444444444,0.536585365853659,0.538461538461539

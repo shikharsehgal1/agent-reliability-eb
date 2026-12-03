@@ -29,3 +29,13 @@ test_that("BH controls FDR in a small independent simulation", {
   })
   expect_lt(mean(fdp), 0.1 + 3 * sd(fdp) / sqrt(length(fdp)))
 })
+
+test_that("support-line rejects a subset of BH and matches a hand computation", {
+  set.seed(21)
+  p <- c(runif(80), rbeta(20, 0.1, 1))
+  sl <- reject_support_line(p, 0.2); bh <- reject_bh(p, 0.2)
+  expect_true(all(!sl | bh))
+  # m = 4, q = 0.4: z_k = 0.1 k - p_(k) = (0.099, 0.18, 0.1, 0.0) -> R* = 2
+  expect_equal(reject_support_line(c(0.001, 0.02, 0.2, 0.4), 0.4), c(TRUE, TRUE, FALSE, FALSE))
+  expect_false(any(reject_support_line(rep(0.9, 5), 0.1)))
+})

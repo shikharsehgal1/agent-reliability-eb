@@ -129,19 +129,41 @@ Mass near 0.9 & 30 & 0 / 0 & \textbf{.188} / .34\\
 \begin{itemize}
 \item Exact test + BH: \textbf{zero} calls until $k \ge 22$ (since $0.9^k > 0.1$).
 \item A rule with guaranteed FDR $\le 0.1$: worst FDR 0.004, but \textbf{no calls} at $k \le 10$.
+\item ASH's conservative prior (week 4) fixes FDR under independence, but makes \textbf{no} $\tau$-bench calls.
+\item Correlated tries ($\rho=0.3$, $k=30$): \textbf{every} rule breaks, even BH (0.27).
 \item \textbf{$\tau$-bench} (Sonnet retail, fit on 4 tries): NPMLE predicted 76\% of its ``reliable'' tasks would pass all 4 held-out tries; \textbf{67\%} did (SE 5\%).
 \end{itemize}
 \note{1.5 min. FDR = average fraction of "reliable" calls that are wrong; power = fraction of truly reliable tasks found. Oracle = the lfdr rule if we knew the true G.}
+\end{frame}
+
+\begin{frame}{Finding 4: ask a question the data can answer}
+\begin{columns}[T]
+\begin{column}{0.62\textwidth}
+\includegraphics[width=\linewidth]{fig14_margin_identification.png}
+\end{column}
+\begin{column}{0.38\textwidth}\small
+Mass near 0.9, $k=8$, task 8/8. Width of the identified set:
+\begin{itemize}
+\item $\Pr(\theta \le 0.90 \mid X)$: \textbf{0.95}
+\item $\Pr(\theta \le 0.85 \mid X)$: 0.20
+\item $\E[(0.9-\theta)_+ \mid X]$: 0.011
+\item $\E[\theta \mid X]$: $10^{-5}$
+\end{itemize}
+The data can say a task is \emph{not far below} 0.9, not which side of exactly 0.9 it is on. Like week 5: lfdr really means ``effect is small''.
+\end{column}
+\end{columns}
+\note{1 min. Each bar: max minus min of the answer over all G that give exactly the true count distribution. Colors are the five questions; panels are the true G; x-axis is the number of tries. Red, the sharp threshold, is tall; blue, the posterior mean, is invisible.}
 \end{frame}
 
 \begin{frame}{Conclusions and next steps}
 \begin{itemize}
 \item \textbf{Use EB to estimate each task's success probability.} Beta-binomial EB beat raw rates on all 4 datasets, and posterior means are identified.
 \item \textbf{Do not certify individual tasks as ``$\ge$90\% reliable'' from $<$20 tries.} The answer depends on what the data cannot pin down; plug-in calls are overconfident, and guaranteed methods abstain.
-\item \textbf{Limitations:} assumes tries are independent (correlated tries raised FDR to 0.26--0.42 in simulation); only 2 models.
+\item \textbf{Ask about a margin}: ``not far below 0.9'' is identified; ``above exactly 0.9'' is not.
+\item \textbf{Limitations:} assumes tries are independent (correlated tries raised FDR to 0.26--0.47 in simulation); only 2 models.
 \end{itemize}
 \vspace{4pt}
-\textbf{Next:} a margin hypothesis $\theta_i > 0.9 + \delta$; spend extra tries adaptively on borderline tasks; tighter confidence sets for $G$; more benchmarks.
+\textbf{Next:} a decision rule built on a margin ($\Pr(\theta_i \le 0.85 \mid X)$); model correlated tries (an ``empirical null'' for runs); spend extra tries adaptively on borderline tasks; more benchmarks.
 \vfill
 \centering\small Code, tests, figures: \texttt{github.com/shikharsehgal1/agent-reliability-eb}
 \note{1 min.}

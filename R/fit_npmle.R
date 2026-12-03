@@ -43,21 +43,29 @@ fit_npmle <- function(x, k, grid = make_grid(), method = c("barrier", "em"), ...
 # For mu > 0 this objective is exactly the MAP under a Dirichlet(1 + mu) prior, so
 # `smooth` > 0 stops the path early at mu = smooth. As mu -> 0 the path converges to
 # one particular maximiser (the one maximising sum log w over the optimal face).
+#
+# null_penalty = lambda0 - 1 > 0 adds (lambda0 - 1) * log(pi0(w)), pi0 = total weight on
+# grid points <= penalty_tau: ASH's Dirichlet penalty on the null proportion (Stephens
+# 2017; Week 4, default lambda0 = 10), here with "null" meaning theta <= tau. It makes
+# the fitted G, and hence lfdr, more conservative.
 fit_npmle_barrier <- function(x, k, grid, smooth = 0, gap_target = 1e-7,
-                              max_newton = 500) {
+                              max_newton = 500, null_penalty = 0, penalty_tau = 0.9) {
   cc <- collapse_counts(x, k)
   J <- sum(cc$n); M <- length(grid)
   L <- kernel_matrix(cc$x, cc$k, grid)
   w <- rep(1 / M, M)
+  v <- as.numeric(grid <= penalty_tau)
   mu_final <- if (smooth > 0) smooth else gap_target * J / M
-  phi <- function(w, mu) sum(cc$n * log(drop(L %*% w))) + mu * sum(log(w))
+  phi <- function(w, mu) sum(cc$n * log(drop(L %*% w))) + mu * sum(log(w)) +
+    null_penalty * log(sum(w * v))
   mu <- J / M
   newton <- 0
   repeat {
     repeat {
       f <- drop(L %*% w)
-      g <- drop(crossprod(L, cc$n / f)) + mu / w
-      P <- crossprod(L * sqrt(cc$n) / f) + diag(mu / w^2, M)
+      p0 <- sum(w * v)
+      g <- drop(crossprod(L, cc$n / f)) + mu / w + null_penalty * v / p0
+      P <- crossprod(L * sqrt(cc$n) / f) + diag(mu / w^2, M) + null_penalty * tcrossprod(v) / p0^2
       P <- P + diag(1e-12 * max(diag(P)), M)
       R <- tryCatch(chol(P), error = function(e) NULL)
       if (is.null(R)) break
@@ -78,7 +86,9 @@ fit_npmle_barrier <- function(x, k, grid, smooth = 0, gap_target = 1e-7,
     mu <- max(mu / 10, mu_final)
   }
   w <- w / sum(w)
-  gap <- max(crossprod(L, cc$n / drop(L %*% w))) / J - 1
+  # KKT gap of the (penalised) objective, scaled by the total pseudo-count J + penalty.
+  gap <- max(crossprod(L, cc$n / drop(L %*% w)) + null_penalty * v / sum(w * v)) /
+    (J + null_penalty) - 1
   list(grid = grid, w = w, loglik = sum(cc$n * log(drop(L %*% w))),
        kkt_gap = gap, iter = newton,
        converged = if (smooth > 0) newton < max_newton else gap < 10 * gap_target,

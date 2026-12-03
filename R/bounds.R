@@ -33,6 +33,8 @@ lfdr_bounds <- function(x0, k0, constraints, grid, tau, return_extremes = FALSE,
   rhs <- c(1, 0)
   for (con in constraints) {
     B <- kernel_matrix(0:con$k, rep(con$k, con$k + 1), grid)
+    # "cdf" constraints bound the cumulative probabilities Pr(X <= x), x = 0..k-1.
+    if (identical(con$type, "cdf")) B <- apply(B, 2, cumsum)[seq_len(con$k), , drop = FALSE]
     for (r in seq_len(nrow(B))) {
       rows <- c(rows, list(c(B[r, ], -con$upper[r]), c(B[r, ], -con$lower[r])))
       dirs <- c(dirs, "<=", ">=")
@@ -81,6 +83,21 @@ robust_lfdr_upper <- function(x, k, constraints, grid, tau, stop_above = 1) {
     }
   }
   U
+}
+
+# (B') Simultaneous (1 - alpha) DKW band for the CDF of the counts in each run-budget
+# group: sup_x |F_hat(x) - F(x)| <= sqrt(log(2 / a) / (2 N)) with probability >= 1 - a
+# (Massart's constant; valid for discrete distributions), Bonferroni over groups. This is
+# the Kolmogorov-Smirnov-type F-localization used by Ignatiadis and Wager (2022).
+dkw_constraints <- function(x, k, alpha = 0.05) {
+  ks <- sort(unique(k))
+  a <- alpha / length(ks)
+  lapply(ks, function(kk) {
+    xs <- x[k == kk]; N <- length(xs)
+    Fhat <- cumsum(tabulate(xs + 1, nbins = kk + 1))[seq_len(kk)] / N
+    eps <- sqrt(log(2 / a) / (2 * N))
+    list(k = kk, type = "cdf", lower = pmax(Fhat - eps, 0), upper = pmin(Fhat + eps, 1))
+  })
 }
 
 # (A) Equality constraints on a known marginal pmf, one entry per run budget.

@@ -1,0 +1,1 @@
+Follow-up simulation: 24 of 24 cells x 200 reps in 65.5 min -> results/tables/followups_sim.csv

@@ -1,0 +1,36 @@
+Coverage at every count: 14 cells x 100 reps in 5.9 min
+  interval  k coverage.min coverage.mean mean_width.min mean_width.mean
+1        A  5        0.050         0.298       2.06e-06        6.00e-02
+2     B_cp  5        1.000         1.000       1.54e-05        4.83e-01
+3    B_dkw  5        1.000         1.000       3.07e-05        6.90e-01
+4        A 10        0.010         0.251      -6.16e-13        8.80e-03
+5     B_cp 10        0.950         0.999       1.55e-17        3.76e-01
+6    B_dkw 10        1.000         1.000       2.54e-10        5.69e-01
+              functional  k    width
+1  E[(0.9 - theta)+ | X]  4 5.41e-02
+2           E[theta | X]  4 1.49e-02
+3  Pr(theta <= 0.80 | X)  4 5.31e-01
+4  Pr(theta <= 0.85 | X)  4 7.57e-01
+5  Pr(theta <= 0.90 | X)  4 9.69e-01
+6  E[(0.9 - theta)+ | X]  8 1.14e-02
+7           E[theta | X]  8 4.91e-05
+8  Pr(theta <= 0.80 | X)  8 3.21e-01
+9  Pr(theta <= 0.85 | X)  8 4.88e-01
+10 Pr(theta <= 0.90 | X)  8 9.49e-01
+11 E[(0.9 - theta)+ | X] 16 5.02e-03
+12          E[theta | X] 16 2.99e-09
+13 Pr(theta <= 0.80 | X) 16 9.16e-02
+14 Pr(theta <= 0.85 | X) 16 2.21e-01
+15 Pr(theta <= 0.90 | X) 16 7.20e-01
+                                   rule cells cells_mFDR_above_q
+betabinom:threshold betabinom:threshold   105                 13
+npmle:stepup               npmle:stepup   105                 78
+npmle:threshold         npmle:threshold   105                 56
+                    cells_serious_above_q max_mFDR max_serious
+betabinom:threshold                     2    0.560       0.420
+npmle:stepup                           51    0.725       0.537
+npmle:threshold                        33    0.694       0.537
+                    median_share_near
+betabinom:threshold             0.755
+npmle:stepup                    0.378
+npmle:threshold                 0.538
