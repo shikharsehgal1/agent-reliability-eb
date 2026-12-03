@@ -27,6 +27,14 @@ A benchmark such as $\tau$-bench \citep{yao2024taubench} gives an agent a set of
 
 So the unit of analysis is the \emph{task}. For task $i$ of $J$, the agent is run $k_i$ times and succeeds $X_i$ times. I want to (i) estimate each task's success probability $\theta_i$, and (ii) decide which tasks are \emph{reliable}, defined as $\theta_i > \tau$ with $\tau = 0.9$. The difficulty is that $k_i$ is small (4 or 8 in $\tau$-bench), so the raw rate $X_i/k_i$ is very noisy: with 8 runs, one extra failure moves it by 12.5 percentage points. However there are many tasks, and this is the setting of the course: many parallel, noisy problems, where information can be borrowed across units, as with the 6033 genes in the prostate data.
 
+\paragraph{Changes since the progress report.} The progress report focused on testing whether $\theta_i > 0.9$. After discussing it with the instructor, I made estimating each task's $\theta_i$ from its per-run outcomes the main real-data question. I added three things:
+\begin{itemize}\setlength\itemsep{0pt}
+\item a held-out-run validation on $\tau$-bench (Section~4.1);
+\item an estimation simulation that compares each method with the oracle posterior mean;
+\item identification bounds for the posterior mean, alongside those for the lfdr.
+\end{itemize}
+The testing results from the progress report are unchanged and appear in Section~4.2.
+
 \section{Data, model and assumptions}
 
 \paragraph{Data.} The $\tau$-bench repository publishes per-attempt outcomes for two models on two domains: GPT-4o with $k=4$ runs per task and Claude 3.5 Sonnet with $k=8$, on 50 airline and 115 retail tasks. That gives four datasets, each a $J \times k$ matrix of 0/1 rewards (pinned to commit \texttt{59a200c}). In each dataset, every task has the same number of runs.
@@ -53,7 +61,7 @@ The posterior mean minimizes mean squared error among all estimators if $G$ is k
 \item[(c)] \emph{Beta-binomial EB}: $G = \mathrm{Beta}(a,b)$ fitted by maximum marginal likelihood, giving $\hat\theta_i = (a+X_i)/(a+b+k_i)$, which shrinks toward the overall mean;
 \item[(d)] \emph{NPMLE EB}: the Kiefer--Wolfowitz nonparametric MLE of $G$ \citep{kiefer1956,laird1978}, with $G$ restricted to mixtures of point masses on a 301--401 point grid.
 \end{itemize}
-(c) restricts $G$ to a two-parameter family (Week~3's parametric density tradeoff). (d) is the ASH idea without the unimodality constraint: the log-likelihood $\sum_i \log \sum_j w_j\, \mathrm{Bin}(X_i; k_i, u_j)$ is concave in the weights $w$, so the maximizer is easy to compute. I solve it with a log-barrier interior-point method that certifies optimality to a duality gap of $10^{-6}$. EM was too slow to converge here. The same fitted $G$ is plugged into both formulas above.
+(c) restricts $G$ to a two-parameter family (Week~3's parametric density tradeoff). (d) is the ASH idea without the unimodality constraint: the log-likelihood $\sum_i \log \sum_j w_j\, \mathrm{Bin}(X_i; k_i, u_j)$ is concave in the weights $w$, so the maximizer is easy to compute. I solve it with a log-barrier interior-point method that reports a certified optimality gap. In the simulation, every fit's gap was at most $1.07\times10^{-6}$. EM with SQUAREM acceleration often hit its iteration limit, so I did not use it as the default. The same fitted $G$ is plugged into both formulas above.
 
 \paragraph{Why not $F$-modeling?} For Poisson counts, Robbins' formula estimates the posterior mean directly from the marginal frequencies (Week~4). The binomial analogue is
 \[
