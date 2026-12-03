@@ -20,7 +20,12 @@
 # Restricting G to a grid gives an inner approximation of the bounds over all G on
 # [0, 1]; the grid contains tau and tau + 1e-6 so the closure is approximated.
 
-lfdr_bounds <- function(x0, k0, constraints, grid, tau, return_extremes = FALSE) {
+# The same LP bounds any posterior expectation E[h(theta) | X = x0, k0 runs]: pass h
+# evaluated on the grid (default: the null indicator, which gives lfdr). With
+# h = grid this bounds the posterior mean, which depends on G only through moments up
+# to k0 + 1 and so is far better identified than lfdr, whose indicator h is not smooth.
+lfdr_bounds <- function(x0, k0, constraints, grid, tau, return_extremes = FALSE,
+                        h = as.numeric(grid <= tau)) {
   M <- length(grid)
   b0 <- dbinom(x0, k0, grid)
   rows <- list(c(b0, 0), c(rep(1, M), -1))
@@ -35,7 +40,7 @@ lfdr_bounds <- function(x0, k0, constraints, grid, tau, return_extremes = FALSE)
     }
   }
   A <- do.call(rbind, rows)
-  obj <- c(b0 * (grid <= tau), 0)
+  obj <- c(b0 * h, 0)
   # lpSolve occasionally reports a numerical failure (status 5) on badly scaled
   # problems; retry with other scaling modes before giving up.
   solve <- function(direction) {

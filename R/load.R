@@ -10,6 +10,7 @@ for (pkg in c("lpSolve")) {
 }
 
 for (f in c("mixing.R", "simulate.R", "fit_npmle.R", "fit_betabinom.R",
-            "decisions.R", "bounds.R", "metrics.R", "scenarios.R", "replicate.R")) {
+            "decisions.R", "bounds.R", "metrics.R", "scenarios.R", "replicate.R",
+            "estimation.R")) {
   source(file.path("R", f))
 }

@@ -8,9 +8,11 @@ testing). Written in R. Simulation first; one illustrative public dataset.
 A benchmark has *J* tasks. Task *i* is run *k_i* times and each run succeeds or
 fails. With only a few runs per task:
 
-1. Can empirical-Bayes borrowing across tasks improve decisions about which tasks
+1. How well can each task's success probability be estimated, and does
+   empirical-Bayes shrinkage beat the raw success rate? (Main real-data analysis.)
+2. Can empirical-Bayes borrowing across tasks improve decisions about which tasks
    meet a prespecified reliability threshold?
-2. How misleading is a plug-in local false discovery rate when the mixing
+3. How misleading is a plug-in local false discovery rate when the mixing
    distribution is not identified by the available run counts?
 
 ## Model and notation
@@ -95,7 +97,9 @@ Rscript scripts/run_all.R        # tests, examples, simulation, sensitivity, fig
 `run_all.R` runs, in order: `tests/run_tests.R`, `scripts/01_examples.R`,
 `02_simulation.R` (117 scenarios x 200 replicates; ~30 min on 9 cores; cached per
 scenario in `results/raw/`), `03_grid_sensitivity.R`, `04_stability.R`,
-`06_tau_bench.R` (if the data were fetched), `05_figures_tables.R`. Set
+`06_tau_bench.R` and `07_tau_bench_estimation.R` (if the data were fetched),
+`08_estimation_sim.R` (~12 min; cached in `results/tables/estimation_*.csv`, set
+`RERUN=1` to recompute), `05_figures_tables.R`. Set
 `NREP=20` for a quick pass. Every replicate has its own seed
 (`100000 * scenario_id + replicate`), so results do not depend on parallel scheduling.
 
@@ -111,9 +115,12 @@ R/            mixing.R       Beta-mixture G, exact oracle lfdr and marginals
               metrics.R      FDP, power, near-boundary calls, calibration, Jaccard
               scenarios.R    the factorial design
               replicate.R    one replicate; aggregation with Monte Carlo SEs
-scripts/      01..06, run_all.R, install_deps.R, fetch_tau_bench.sh
+              estimation.R   posterior means / moments (task-level estimation of theta)
+scripts/      01..08, run_all.R, install_deps.R, fetch_tau_bench.sh
 tests/        testthat suite (formulas, normalisation, NPMLE, LP bounds, reproducibility)
 results/      tables/*.csv, figures/*.png, summary.md (all generated)
+report/       final_report.tex / .pdf (final course report; build with `tectonic`)
+presentation/ slides.tex / .pdf (10-minute talk) and qa_prep.md
 progress_report.md, references.bib
 ```
 
@@ -131,7 +138,20 @@ k = 30 is included as a contrast: with tau = 0.9, an all-successes task has exac
 p-value 0.9^k, which is above 0.10 for every k <= 21, so the exact test cannot make
 any call at q = 0.10 in the small-k cells.
 
-## Findings (summary; details and caveats in `progress_report.md`)
+## Findings (summary; details and caveats in `report/final_report.pdf`)
+
+* **Estimation works.** On tau-bench, judged on held-out runs (fit on half of each
+  task's runs, score on the other half), Beta-binomial EB had 20-36% lower mean
+  squared error than the raw success rate in all four model x domain datasets
+  (each > 2 SE). NPMLE EB matched it for GPT-4o but not on Sonnet airline (50 tasks).
+  In simulation (J = 165), NPMLE was within 1-23% of the oracle posterior mean's MSE
+  in all 28 cells; the raw rate was 1.1-9.2x the oracle.
+* **Posterior means are identified; lfdr at a sharp threshold is not.** Over all G with
+  the same count distribution, the posterior mean of an all-success task varies by
+  < 1e-4 once k >= 8, while lfdr at tau = 0.9 varies by up to 0.95 (k = 8).
+* **On held-out tau-bench runs, NPMLE reliability calls were overconfident:** for
+  Sonnet retail it predicted 76% of called tasks would pass all 4 held-out runs; 67%
+  did (task-clustered SE 5%).
 
 * With tau = 0.9, all-successes needs k >= 22 runs before the exact test can reject at
   0.10. Exact test + BH made essentially no reliability calls in the k <= 20 design.
@@ -161,6 +181,11 @@ Every table, with Monte Carlo SEs, is in `results/summary.md`.
 6. `fig6_calibration_k5.png`: reliability diagram of estimated lfdr.
 7. `fig7_bounds_coverage.png`: coverage of (A) vs (B).
 8. `fig8_selection_curves.png`: Pr(called reliable) as a function of a fixed task's theta.
+9. `fig9_tau_bench_shrinkage.png`: EB estimates vs raw success rate on tau-bench.
+10. `fig10_tau_bench_fitted_G.png`: fitted G (NPMLE atoms, Beta density) per dataset.
+11. `fig11_tau_bench_heldout_mse.png`: held-out MSE of each estimator.
+12. `fig12_estimation_mse.png`: simulated MSE relative to the oracle posterior mean.
+13. `fig13_identification_postmean_vs_lfdr.png`: identified-set width, posterior mean vs lfdr.
 
 The cache in `results/raw/` is keyed by scenario id and NREP only, not by code
 version. Delete it after changing any code in `R/`.

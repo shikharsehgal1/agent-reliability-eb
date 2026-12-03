@@ -5,8 +5,9 @@
 # Set NREP / NCORES to change the Monte Carlo size or parallelism (see 02_simulation.R).
 steps <- c("tests/run_tests.R", "scripts/01_examples.R", "scripts/02_simulation.R",
            "scripts/03_grid_sensitivity.R", "scripts/04_stability.R")
-if (length(list.files("data/raw/tau_bench", pattern = "json$"))) steps <- c(steps, "scripts/06_tau_bench.R")
-steps <- c(steps, "scripts/05_figures_tables.R")
+if (length(list.files("data/raw/tau_bench", pattern = "json$"))) steps <- c(steps, "scripts/06_tau_bench.R",
+                                                                       "scripts/07_tau_bench_estimation.R")
+steps <- c(steps, "scripts/08_estimation_sim.R", "scripts/05_figures_tables.R")
 for (s in steps) {
   cat("\n==========", s, "==========\n")
   t0 <- Sys.time()

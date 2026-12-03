@@ -1,0 +1,137 @@
+Estimation simulation: 28 cells x 200 reps in 11.6 min
+            G  k rel_oracle.mle rel_oracle.unpooled rel_oracle.betabinom
+  beta_single  2           3.47                2.36                 1.09
+ separated_lo  2           3.14                1.19                 1.12
+ separated_hi  2           1.98                1.27                 1.16
+   overlap_lo  2           9.20                5.77                 1.17
+   overlap_hi  2           6.94                5.84                 1.19
+     near_tau  2           2.34                1.81                 1.07
+        edges  2           1.09                3.50                 1.01
+  beta_single  4           2.27                1.90                 1.04
+ separated_lo  4           2.37                1.32                 1.20
+ separated_hi  4           1.74                1.38                 1.27
+   overlap_lo  4           5.07                3.96                 1.09
+   overlap_hi  4           4.03                3.90                 1.09
+     near_tau  4           1.79                1.63                 1.14
+        edges  4           1.35                4.26                 1.31
+  beta_single  8           1.63                1.51                 1.02
+ separated_lo  8           1.90                1.37                 1.28
+ separated_hi  8           1.64                1.47                 1.39
+   overlap_lo  8           3.07                2.68                 1.05
+   overlap_hi  8           2.49                2.54                 1.05
+     near_tau  8           1.61                1.56                 1.24
+        edges  8           1.46                3.75                 1.43
+  beta_single 16           1.31                1.26                 1.01
+ separated_lo 16           1.54                1.30                 1.24
+ separated_hi 16           1.49                1.40                 1.36
+   overlap_lo 16           2.04                1.92                 1.02
+   overlap_hi 16           1.76                1.82                 1.02
+     near_tau 16           1.58                1.57                 1.39
+        edges 16           1.38                2.75                 1.37
+ rel_oracle.npmle rel_oracle.oracle
+             1.11                 1
+             1.11                 1
+             1.18                 1
+             1.20                 1
+             1.23                 1
+             1.04                 1
+             1.01                 1
+             1.16                 1
+             1.14                 1
+             1.16                 1
+             1.19                 1
+             1.20                 1
+             1.12                 1
+             1.14                 1
+             1.11                 1
+             1.11                 1
+             1.13                 1
+             1.16                 1
+             1.14                 1
+             1.12                 1
+             1.18                 1
+             1.11                 1
+             1.09                 1
+             1.12                 1
+             1.10                 1
+             1.08                 1
+             1.11                 1
+             1.20                 1
+            G  k x0 postmean_width lfdr_width
+  beta_single  2  2       3.33e-02   8.84e-01
+  beta_single  2  1       1.67e-01   4.91e-01
+  beta_single  4  4       1.70e-03   8.27e-01
+  beta_single  4  3       1.19e-02   6.43e-01
+  beta_single  4  2       3.57e-02   2.14e-01
+  beta_single  8  8       5.86e-06   5.42e-01
+  beta_single  8  7       6.67e-05   6.62e-01
+  beta_single  8  4       2.02e-03   2.73e-02
+  beta_single 16 16       1.22e-09   2.36e-01
+  beta_single 16 15       3.58e-09   4.98e-01
+  beta_single 16  8       8.06e-06   4.14e-04
+ separated_lo  2  2       1.53e-01   6.31e-01
+ separated_lo  2  1       1.99e-01   9.14e-02
+ separated_lo  4  4       1.49e-02   8.75e-01
+ separated_lo  4  3       5.02e-02   3.28e-01
+ separated_lo  4  2       4.54e-02   3.30e-02
+ separated_lo  8  8       4.91e-05   2.45e-01
+ separated_lo  8  7       8.71e-04   4.67e-01
+ separated_lo  8  4       1.96e-03   1.42e-03
+ separated_lo 16 16       2.76e-09   2.96e-02
+ separated_lo 16 15       2.75e-08   1.51e-01
+ separated_lo 16  8       7.03e-06   6.68e-06
+ separated_hi  2  2       1.14e-01   9.26e-01
+ separated_hi  2  1       3.98e-01   3.60e-01
+ separated_hi  4  4       5.15e-03   3.97e-01
+ separated_hi  4  3       5.98e-02   5.12e-01
+ separated_hi  4  2       6.80e-02   6.47e-02
+ separated_hi  8  8       1.39e-05   8.89e-02
+ separated_hi  8  7       4.91e-04   3.44e-01
+ separated_hi  8  4       3.08e-03   2.93e-03
+ separated_hi 16 16       6.64e-10   1.48e-02
+ separated_hi 16 15       6.89e-09   8.11e-02
+ separated_hi 16  8       1.08e-05   2.00e-05
+   overlap_lo  2  2       1.22e-02   6.50e-01
+   overlap_lo  2  1       5.72e-02   3.39e-01
+   overlap_lo  4  4       2.60e-04   7.23e-01
+   overlap_lo  4  3       1.40e-03   4.31e-01
+   overlap_lo  4  2       5.24e-03   1.79e-01
+   overlap_lo  8  8       1.34e-07   5.71e-01
+   overlap_lo  8  7       1.50e-06   4.30e-01
+   overlap_lo  8  4       8.11e-05   2.85e-02
+   overlap_lo 16 16       2.99e-09   4.15e-01
+   overlap_lo 16 15       3.60e-09   4.66e-01
+   overlap_lo 16  8       7.95e-07   7.43e-04
+   overlap_hi  2  2       1.19e-02   9.03e-01
+   overlap_hi  2  1       7.73e-02   6.50e-01
+   overlap_hi  4  4       2.15e-04   7.38e-01
+   overlap_hi  4  3       1.65e-03   6.30e-01
+   overlap_hi  4  2       7.24e-03   3.08e-01
+   overlap_hi  8  8       1.24e-07   4.44e-01
+   overlap_hi  8  7       1.53e-06   5.00e-01
+   overlap_hi  8  4       1.15e-04   4.76e-02
+   overlap_hi 16 16       1.29e-09   2.59e-01
+   overlap_hi 16 15       2.47e-09   4.30e-01
+   overlap_hi 16  8       1.23e-06   1.34e-03
+     near_tau  2  2       5.32e-02   9.52e-01
+     near_tau  2  1       2.85e-01   5.67e-01
+     near_tau  4  4       2.79e-03   9.69e-01
+     near_tau  4  3       2.08e-02   8.04e-01
+     near_tau  4  2       7.53e-02   3.23e-01
+     near_tau  8  8       1.13e-05   9.49e-01
+     near_tau  8  7       1.01e-04   9.35e-01
+     near_tau  8  4       5.22e-03   6.62e-02
+     near_tau 16 16       2.35e-09   7.20e-01
+     near_tau 16 15       3.37e-09   7.76e-01
+     near_tau 16  8       2.05e-05   1.23e-03
+        edges  2  2       5.28e-02   5.59e-01
+        edges  2  1       8.51e-01   1.00e+00
+        edges  4  4       3.00e-03   2.18e-01
+        edges  4  3       1.20e-01   9.73e-01
+        edges  4  2       4.35e-01   3.91e-01
+        edges  8  8       1.11e-05   1.02e-01
+        edges  8  7       6.05e-04   6.13e-01
+        edges  8  4       5.88e-02   8.17e-02
+        edges 16 16       3.88e-10   3.03e-02
+        edges 16 15       1.57e-08   2.60e-01
+        edges 16  8       4.85e-04   1.87e-03

@@ -1,0 +1,150 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usetheme{default}
+\usecolortheme{dove}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+\setbeamerfont{frametitle}{series=\bfseries}
+\usepackage{booktabs,amsmath}
+\graphicspath{{../results/figures/}}
+\newcommand{\lfdr}{\mathrm{lfdr}}
+\newcommand{\E}{\mathbb{E}}
+
+\title{Which tasks can an AI agent do reliably?}
+\subtitle{Empirical Bayes from a few repeated runs per task}
+\author{Shikhar Sehgal}
+\institute{STAT 27855 final presentation}
+\date{}
+
+\begin{document}
+
+\begin{frame}
+\titlepage
+\note{About 30 seconds. One sentence: I use the course's empirical Bayes tools to say how good an AI agent is at each individual task, from only a few attempts per task.}
+\end{frame}
+
+\begin{frame}{The problem, in plain words}
+\begin{itemize}
+\item An AI agent is given a benchmark of tasks, e.g.\ \emph{``change this airline booking following the airline's policy''}.
+\item It is random: the same task can succeed on one try and fail on the next.
+\item Benchmarks report \textbf{one average score per model}.
+\item But someone deploying the agent asks: \textbf{which tasks can I trust it with?}
+\item Each task is tried only \textbf{4 or 8 times}. With 8 tries, one unlucky failure moves the success rate by 12.5 points.
+\end{itemize}
+\vfill
+\begin{block}{Question}
+From a few tries per task, can we (1) estimate each task's success probability, and (2) say which tasks succeed more than 90\% of the time?
+\end{block}
+\note{1.5 min. The analogy: like the nudge meta-analysis in week 9, the average is not the useful target; which units work is. Like the prostate data, there are many parallel noisy measurements.}
+\end{frame}
+
+\begin{frame}{Data and model}
+\textbf{Data:} $\tau$-bench (Sierra, public). 165 tasks: 50 airline + 115 retail.\\
+GPT-4o: $k=4$ tries per task. Claude 3.5 Sonnet: $k=8$. Every try is pass/fail.
+\vspace{6pt}
+
+\textbf{Unit $i$} = one task (for one model). \quad $X_i$ = number of successes in $k_i$ tries.
+\[
+\theta_i \overset{\text{iid}}{\sim} G, \qquad X_i \mid \theta_i \sim \text{Binomial}(k_i, \theta_i)
+\]
+\begin{itemize}
+\item $\theta_i$ = the task's true success probability. $G$ = how success probabilities are spread across tasks.
+\item ``Reliable'' means $\theta_i > \tau = 0.9$. \quad Null $H_i: \theta_i \le 0.9$.
+\item Same structure as week 4 (signal $\theta_i$, noisy measurement $X_i$). $k_i$ plays the role of the precision $s_i$ in ASH.
+\end{itemize}
+\textbf{Assumptions:} tries independent given $\theta_i$; tasks independent; number of tries unrelated to $\theta_i$.
+\note{1 min. If asked whether tasks are really random draws: Robbins' compound decision argument (weeks 5-6). With fixed thetas, EB targets the best rule that judges each task by its own count; the "prior" is the empirical distribution of the thetas.}
+\end{frame}
+
+\begin{frame}{Approach: borrow strength across tasks}
+\begin{enumerate}
+\item \textbf{Estimate $G$} from all tasks' counts:
+  \begin{itemize}
+  \item Beta-binomial EB: $G = \text{Beta}(a,b)$, fitted by maximum likelihood (2 parameters).
+  \item NPMLE EB: any $G$ on a fine grid (Kiefer--Wolfowitz; like ASH without unimodality).
+  \end{itemize}
+\item \textbf{Estimate} each $\theta_i$ by the posterior mean $\E[\theta_i \mid X_i]$, which shrinks the raw rate $X_i/k_i$.
+\item \textbf{Test} with the local false discovery rate
+\[ \lfdr_i = \Pr(\theta_i \le 0.9 \mid X_i). \quad\text{Call task reliable if } \lfdr_i \le 0.1. \]
+  The cutoff 0.1 means a false ``reliable'' costs 9$\times$ a missed one (week 2).
+\end{enumerate}
+\textbf{Compared with:} raw rate $X_i/k_i$; a fixed Beta(1,1) prior with no borrowing; exact binomial test + BH/BY (lecture); a rule with guaranteed FDR control.
+\note{1.5 min. Sources: Efron's two-groups and lfdr (weeks 1-3), structural model and ASH (week 4), Robbins compound decisions (week 5), lfdr calibration and bFDR (week 7), Ignatiadis and Wager 2022 for the confidence sets.}
+\end{frame}
+
+\begin{frame}{Finding 1: shrinkage pulls noisy rates inward}
+\centering
+\includegraphics[width=\linewidth]{fig9_tau_bench_shrinkage.png}
+\note{1 min. x-axis: raw success rate x/k. y-axis: estimate. Each dot is a possible count; dot size = number of tasks with that count. Grey diagonal = no shrinkage. Dashed line = 0.9 threshold. With k=4 the estimates are pulled in more than with k=8, as ASH shrinks noisier measurements more.}
+\end{frame}
+
+\begin{frame}{Finding 1: does shrinkage actually help? Check on held-out tries}
+\begin{columns}[T]
+\begin{column}{0.58\textwidth}
+\includegraphics[width=\linewidth]{fig11_tau_bench_heldout_mse.png}
+\end{column}
+\begin{column}{0.42\textwidth}\small
+\begin{itemize}
+\item No ground truth, so: fit on half the tries, score on the other half.
+\item The held-out error, corrected for held-out noise, is an \textbf{unbiased estimate of MSE}.
+\item Beta-binomial EB: \textbf{20--36\% lower error} than the raw rate in all 4 datasets (each $>2$ SE).
+\item NPMLE: as good for GPT-4o, no gain on Sonnet airline (only 50 tasks).
+\end{itemize}
+\end{column}
+\end{columns}
+\note{1.5 min. Dots: estimated MSE for theta. Bars: plus or minus 2 standard errors across tasks. Lower is better. The correction subtracts y(1-y)/(m-1), the unbiased estimate of the noise in the held-out fraction.}
+\end{frame}
+
+\begin{frame}{Finding 2: ``is it above 90\%?'' is not identified with few tries}
+\begin{columns}[T]
+\begin{column}{0.6\textwidth}
+\includegraphics[width=\linewidth]{fig13_identification_postmean_vs_lfdr.png}
+\end{column}
+\begin{column}{0.4\textwidth}\small
+\begin{itemize}
+\item $k$ tries reveal only the first $k$ moments of $G$.
+\item Different $G$'s that fit the data \emph{exactly} give different answers.
+\item \textbf{Posterior mean}: almost no ambiguity (blue).
+\item \textbf{lfdr at 0.9}: wide ambiguity (orange), e.g.\ $[0.13, 0.88]$ at $k=3$.
+\item Why: the posterior mean needs one extra moment (binomial Robbins formula); the lfdr needs to know whether $G$'s mass sits just above or just below 0.9.
+\end{itemize}
+\end{column}
+\end{columns}
+\note{1.5 min. Each panel is one true G. y = max minus min of the answer over all G with exactly the same count distribution, for a task that succeeded every time. This is the binomial version of week 4's point that two priors can give the same marginal but different P(theta=0).}
+\end{frame}
+
+\begin{frame}{Finding 3: plug-in ``reliable'' calls are overconfident}
+\small
+\textbf{Simulation} (200 tasks, $\tau=0.9$, target error $0.1$):\\[2pt]
+\begin{tabular}{llcc}
+\toprule
+$G$ & $k$ & Oracle (knows $G$) & NPMLE plug-in \\
+ & & FDR / power & FDR / power\\
+\midrule
+Reliable tasks well separated & 10 & .008 / .79 & .018 / .84\\
+Mass near 0.9 & 10 & 0 / 0 & \textbf{.164} / .27\\
+Mass near 0.9 & 30 & 0 / 0 & \textbf{.188} / .34\\
+\bottomrule
+\end{tabular}
+\vspace{4pt}
+\begin{itemize}
+\item Exact test + BH: \textbf{zero} calls until $k \ge 22$ (since $0.9^k > 0.1$).
+\item A rule with guaranteed FDR $\le 0.1$: worst FDR 0.004, but \textbf{no calls} at $k \le 10$.
+\item \textbf{$\tau$-bench} (Sonnet retail, fit on 4 tries): NPMLE predicted 76\% of its ``reliable'' tasks would pass all 4 held-out tries; \textbf{67\%} did (SE 5\%).
+\end{itemize}
+\note{1.5 min. FDR = average fraction of "reliable" calls that are wrong; power = fraction of truly reliable tasks found. Oracle = the lfdr rule if we knew the true G.}
+\end{frame}
+
+\begin{frame}{Conclusions and next steps}
+\begin{itemize}
+\item \textbf{Use EB to estimate each task's success probability.} Beta-binomial EB beat raw rates on all 4 datasets, and posterior means are identified.
+\item \textbf{Do not certify individual tasks as ``$\ge$90\% reliable'' from $<$20 tries.} The answer depends on what the data cannot pin down; plug-in calls are overconfident, and guaranteed methods abstain.
+\item \textbf{Limitations:} assumes tries are independent (correlated tries raised FDR to 0.26--0.42 in simulation); only 2 models.
+\end{itemize}
+\vspace{4pt}
+\textbf{Next:} a margin hypothesis $\theta_i > 0.9 + \delta$; spend extra tries adaptively on borderline tasks; tighter confidence sets for $G$; more benchmarks.
+\vfill
+\centering\small Code, tests, figures: \texttt{github.com/shikharsehgal1/agent-reliability-eb}
+\note{1 min.}
+\end{frame}
+
+\end{document}

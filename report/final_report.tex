@@ -1,0 +1,166 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,booktabs,graphicx,natbib,hyperref,caption,microtype}
+\usepackage[dvipsnames]{xcolor}
+\hypersetup{colorlinks=true,linkcolor=MidnightBlue,citecolor=MidnightBlue,urlcolor=MidnightBlue}
+\captionsetup{font=small,labelfont=bf}
+\graphicspath{{../results/figures/}}
+\setlength{\parskip}{3pt}
+\newcommand{\lfdr}{\mathrm{lfdr}}
+\newcommand{\E}{\mathbb{E}}
+
+\title{Which Tasks Can an AI Agent Do Reliably?\\[2pt]\large Empirical Bayes Estimation and Testing from a Few Repeated Runs per Task}
+\author{Shikhar Sehgal \\ \small STAT 27855, Fall 2026}
+\date{December 10, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+AI agents are scored on benchmarks of many tasks, and each task is attempted only a few times. The usual summary, one average score per model, does not say which tasks the agent can be trusted with. I treat each task as a separate unit with its own unknown success probability $\theta_i$ and ask two questions: how well can each $\theta_i$ be estimated, and can we say which tasks have $\theta_i > 0.9$? Following the course, I fit a distribution $G$ of success probabilities across tasks and use it to shrink each task's raw success rate (empirical Bayes estimation) and to compute local false discovery rates (empirical Bayes testing). On public $\tau$-bench data (165 tasks, 4 or 8 runs each), shrinkage with a fitted Beta prior reduced the error of task-level estimates by 20--36\% relative to raw success rates in all four model-by-domain datasets, judged on held-out runs. Testing $\theta_i > 0.9$ is much harder. With $k \le 10$ runs the posterior probability that a task is unreliable is not identified from the data: different $G$'s that fit the counts equally well give answers ranging from about 0.1 to 0.9. Posterior means, by contrast, are nearly identified. In simulations the nonparametric plug-in rule made confident ``reliable'' calls with false discovery rates up to twice the nominal 0.10, and on $\tau$-bench its calls were less reliable on held-out runs than it predicted. Methods with guaranteed error control made no calls at $\tau = 0.9$ with this few runs.
+\end{abstract}
+
+\section{Problem}
+
+A benchmark such as $\tau$-bench \citep{yao2024taubench} gives an agent a set of tasks (e.g.\ ``change this airline reservation according to policy'') and records whether each attempt succeeds. Because agents are stochastic, the same task can succeed on one attempt and fail on the next. Benchmarks summarize this with one number per model, the average success rate over all tasks and attempts. For someone deciding whether to deploy an agent on a particular kind of task, that average is the wrong target, in the same way that the average effect across the 447 nudge studies in Week~9 hides which nudges work. A model with 60\% average success may be nearly perfect on some tasks and useless on others.
+
+So the unit of analysis is the \emph{task}. For task $i$ of $J$, the agent is run $k_i$ times and succeeds $X_i$ times. I want to (i) estimate each task's success probability $\theta_i$, and (ii) decide which tasks are \emph{reliable}, defined as $\theta_i > \tau$ with $\tau = 0.9$. The difficulty is that $k_i$ is small (4 or 8 in $\tau$-bench), so the raw rate $X_i/k_i$ is very noisy: with 8 runs, one extra failure moves it by 12.5 percentage points. However there are many tasks, and this is the setting of the course: many parallel, noisy problems, where information can be borrowed across units, as with the 6033 genes in the prostate data.
+
+\section{Data, model and assumptions}
+
+\paragraph{Data.} The $\tau$-bench repository publishes per-attempt outcomes for two models on two domains: GPT-4o with $k=4$ runs per task and Claude 3.5 Sonnet with $k=8$, on 50 airline and 115 retail tasks. That gives four datasets, each a $J \times k$ matrix of 0/1 rewards (pinned to commit \texttt{59a200c}). In each dataset, every task has the same number of runs.
+
+\paragraph{Model.} This is the binomial analogue of the structural model of Week~4:
+\[
+\theta_i \overset{\text{iid}}{\sim} G \text{ on } [0,1], \qquad X_i \mid \theta_i \sim \mathrm{Binomial}(k_i, \theta_i), \qquad i = 1,\dots,J.
+\]
+$G$ plays the role of the signal distribution, and $k_i$ plays the role of the per-unit precision $s_i$ in ASH \citep{stephens2017}. The hypothesis ``task $i$ is not reliable'' is $H_i: \theta_i \le \tau$. As in Week~4, the structural model induces a two-groups model with $\pi_0 = G([0,\tau])$. The three Week~4 questions become:
+\begin{align*}
+\text{(estimate)}\quad & \hat\theta_i = \E_G[\theta_i \mid X_i] = \frac{\int \theta\, \theta^{x}(1-\theta)^{k-x}\, dG(\theta)}{\int \theta^{x}(1-\theta)^{k-x}\, dG(\theta)},\\
+\text{(test)}\quad & \lfdr_i = \Pr_G(\theta_i \le \tau \mid X_i = x, k_i) = \frac{\int_{[0,\tau]} \theta^{x}(1-\theta)^{k-x}\, dG(\theta)}{\int_{[0,1]} \theta^{x}(1-\theta)^{k-x}\, dG(\theta)}.
+\end{align*}
+The posterior mean minimizes mean squared error among all estimators if $G$ is known (Week~4). The lfdr is the probability that a task we would call reliable is in fact not.
+
+\paragraph{Assumptions.} (A1) Runs of a task are independent given $\theta_i$. (A2) Outcomes are independent across tasks. (A3) The number of runs does not depend on $\theta_i$. (A4) Tasks are exchangeable. A curated benchmark is not a random sample of tasks, but by Robbins' compound decision argument \citep{robbins1951} (Weeks~5--6), A4 is not essential. If $\theta_1,\dots,\theta_J$ are fixed, the average risk of any rule that judges each task by its own count equals the Bayes risk under the prior $G_J$, the empirical distribution of the $\theta_i$. Empirical Bayes estimates that prior. In the same sense, $\lfdr(x)$ is the fraction of tasks with count $x$ that are unreliable (Week~7's calibration interpretation). A1 is the binomial analogue of trusting the theoretical null (Week~5): if runs share a cache or a bad API day, counts are overdispersed and every method below becomes overconfident. I check one symptom: the success rate does not differ between trial passes (chi-squared $p = 0.39$ to $0.98$ in the four files).
+
+\section{Methods}
+
+\paragraph{Estimating $G$ ($G$-modeling).} I compare four estimators of $\theta_i$:
+\begin{itemize}\setlength\itemsep{0pt}
+\item[(a)] the \emph{raw rate} (MLE) $X_i/k_i$;
+\item[(b)] an \emph{unpooled} Beta(1,1) posterior mean $(X_i+1)/(k_i+2)$, which is a fixed prior with no borrowing across tasks;
+\item[(c)] \emph{Beta-binomial EB}: $G = \mathrm{Beta}(a,b)$ fitted by maximum marginal likelihood, giving $\hat\theta_i = (a+X_i)/(a+b+k_i)$, which shrinks toward the overall mean;
+\item[(d)] \emph{NPMLE EB}: the Kiefer--Wolfowitz nonparametric MLE of $G$ \citep{kiefer1956,laird1978}, with $G$ restricted to mixtures of point masses on a 301--401 point grid.
+\end{itemize}
+(c) restricts $G$ to a two-parameter family (Week~3's parametric density tradeoff). (d) is the ASH idea without the unimodality constraint: the log-likelihood $\sum_i \log \sum_j w_j\, \mathrm{Bin}(X_i; k_i, u_j)$ is concave in the weights $w$, so the maximizer is easy to compute. I solve it with a log-barrier interior-point method that certifies optimality to a duality gap of $10^{-6}$. EM was too slow to converge here. The same fitted $G$ is plugged into both formulas above.
+
+\paragraph{Why not $F$-modeling?} For Poisson counts, Robbins' formula estimates the posterior mean directly from the marginal frequencies (Week~4). The binomial analogue is
+\[
+\E[\theta \mid X = x;\, k] = \frac{x+1}{k+1}\cdot\frac{f_{k+1}(x+1)}{f_k(x)},
+\]
+where $f_k$ is the probability mass function of the count with $k$ runs. It needs $f_{k+1}$, the distribution of counts with \emph{one more run than we have}, which we never observe. This is a first sign that what can be learned is limited by $k$, not by the number of tasks $J$.
+
+\paragraph{Identification.} With $k$ runs, the distribution of counts depends on $G$ only through its first $k$ moments \citep{teicher1963}. Any functional of $G$ can therefore be bounded over all $G$ that reproduce a given count distribution exactly. This is a linear-fractional program over the grid weights, which I solve as a linear program \citep{charnes1962}. This is the binomial version of Week~4's point that two priors can give the same marginal but different $\Pr(\theta = 0)$. The posterior mean depends on only one moment beyond the identified ones, so it should be nearly identified. The lfdr depends on $G$ through the sharp cutoff at $\tau$, so it need not be.
+
+\paragraph{Decision rules.} By the Week~2 cost--benefit argument, if a false ``reliable'' call costs $\lambda$ times as much as a missed reliable task, the Bayes rule calls task $i$ reliable when $\lfdr_i \le 1/(1+\lambda)$. I use $q = 0.1$, i.e.\ $\lambda = 9$. I compare:
+\begin{itemize}\setlength\itemsep{0pt}
+\item the threshold rule $\widehat{\lfdr}_i \le q$ with each fitted $G$. Every call has (estimated) error probability at most $q$, so the threshold bounds the error rate at the margin \citep[Week~7]{soloff2024};
+\item the step-up rule, which rejects the largest set whose average $\widehat{\lfdr}$ is at most $q$. It targets the FDR and admits ``free riders'' (Week~7);
+\item exact one-sided binomial p-values $\Pr(\mathrm{Bin}(k_i,\tau) \ge X_i)$, the least favourable null $\theta_i = \tau$, with BH or BY \citep{benjamini1995,benjamini2001}, the frequentist methods from lecture;
+\item a ``box-robust'' rule that has provable FDR control for every $G$. It builds a $1-q/2$ simultaneous Clopper--Pearson confidence box for the count distribution, computes $U_i$, the largest lfdr consistent with the box, and calls a task reliable when $U_i \le q/2$. This uses the $F$-localization idea of \citet{ignatiadis2022}.
+\end{itemize}
+
+\paragraph{Simulation design.} The design has seven shapes for $G$: Beta, separated and overlapping two-component mixtures, mass concentrated near $\tau$, and mass near $0$ and $1$. Testing uses 105 settings: $k \in \{3,5,10,30,\text{mixed}\}$ crossed with $J \in \{50, 200, 1000\}$, with 200 replicates each and Monte Carlo standard errors (MCSE). Estimation uses $J = 165$ (the size of $\tau$-bench) and $k \in \{2,4,8,16\}$. Separately, I ran 12 dependence stress settings and grid and solver sensitivity checks. All code is in R with 28 automated tests.
+
+\section{Findings}
+
+\subsection{Estimation: shrinkage helps, and posterior means are identified}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig9_tau_bench_shrinkage.png}
+\caption{Estimates of each task's success probability on $\tau$-bench, plotted against its raw success rate $x/k$. A point's height is the estimate a method gives a task with that count, and its size is the number of tasks with that count. Distance below the grey diagonal is the amount of shrinkage. The dashed line is the reliability threshold $\tau=0.9$.}
+\label{fig:shrink}
+\end{figure}
+
+\paragraph{Shrinkage on $\tau$-bench.} Figure~\ref{fig:shrink} shows the four estimators on the full data. Both EB methods pull extreme raw rates inward, more strongly when $k=4$ than when $k=8$, just as ASH shrinks noisier measurements more (Week~4). For example, a GPT-4o airline task with 0/4 successes gets an estimated success probability of 0.12--0.14 rather than 0. The NPMLE estimate is not even monotone in $x$ for GPT-4o airline (3/4 maps to 0.39 but 2/4 to 0.37 and 4/4 to 0.96). This is a symptom of the NPMLE fitting a few atoms to just five count frequencies.
+
+\paragraph{Held-out runs.} There is no ground truth for $\theta_i$, so I split each task's $k$ runs into a fitting half and a held-out half, fitted every method on the first half only, and scored its estimate against the held-out success fraction $y_i$. Because $\E[(\hat\theta_i - y_i)^2] = \E[(\hat\theta_i-\theta_i)^2] + \E[\theta_i(1-\theta_i)]/m$, and $y_i(1-y_i)/(m-1)$ is unbiased for the second term, the corrected held-out loss is an unbiased estimate of each method's mean squared error. I average over all ways of choosing which trial passes are held out: 6 splits for $k=4$ and 70 for $k=8$. Table~\ref{tab:heldout} gives the results. Beta-binomial EB had 20--36\% lower error than the raw rate in all four datasets, each difference more than 2 standard errors. NPMLE matched it for GPT-4o but did not beat the raw rate on Sonnet airline (50 tasks fitted from only 4 runs each). With few tasks and few runs, the two-parameter prior was the safer choice.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lccccc}
+\toprule
+Dataset ($J$ tasks; fit on $k/2$ runs) & Raw rate & Unpooled & Beta-bin.\ EB & NPMLE EB & EB vs.\ raw (SE)\\
+\midrule
+GPT-4o airline (50; 2 runs) & 0.073 & 0.044 & 0.047 & 0.047 & $-0.026$ (0.011)\\
+GPT-4o retail (115; 2 runs) & 0.057 & 0.048 & 0.039 & 0.039 & $-0.017$ (0.004)\\
+Sonnet airline (50; 4 runs) & 0.034 & 0.028 & 0.027 & 0.034 & $-0.007$ (0.002)\\
+Sonnet retail (115; 4 runs) & 0.029 & 0.028 & 0.023 & 0.026 & $-0.006$ (0.001)\\
+\bottomrule
+\end{tabular}
+\caption{Estimated mean squared error for $\theta_i$ from held-out runs (lower is better). The last column is the Beta-binomial EB minus raw-rate difference, with its standard error across tasks.}
+\label{tab:heldout}
+\end{table}
+
+\paragraph{Simulation: how close to the oracle?} Figure~\ref{fig:estsim} compares each method's MSE with the MSE of the oracle posterior mean, which knows the true $G$ (this is the ``approximating oracle performance'' question raised in Week~4). Over all 28 settings, the NPMLE plug-in had MSE within 1--23\% of the oracle's. The Beta-binomial plug-in was within 1--43\%: it is nearly optimal when $G$ is close to a Beta, and worse when $G$ has separated clusters or mass at both ends. The raw rate had 1.1 to 9.2 times the oracle MSE, and the gap is largest at small $k$, which is where borrowing matters. The NPMLE did better here than on Sonnet airline because the simulation has 165 tasks rather than 50.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig12_estimation_mse.png}
+\caption{Simulation with $J=165$ tasks: mean squared error of each estimator of $\theta_i$, divided by that of the oracle posterior mean. A value of 1 means the method does as well as if the true $G$ were known. The axes are log scales. 200 replicates per point. The MCSE of each method's MSE minus the oracle's is below 1.5\% of that method's MSE.}
+\label{fig:estsim}
+\end{figure}
+
+\paragraph{Identification.} Figure~\ref{fig:ident} shows how much each answer can change across $G$'s that give exactly the same count distribution, for a task that succeeded in all $k$ runs. For the posterior mean the width is at most 0.15 with $k=2$, at most 0.015 with $k=4$, and below $10^{-4}$ with $k \ge 8$, so the data essentially determine it. For the lfdr at $\tau=0.9$ the width is up to 0.97 with $k=4$, up to 0.95 with $k=8$, and still up to 0.72 with $k=16$ when $G$ has mass near $\tau$. The reason is the Robbins-type formula above: the posterior mean needs only one moment beyond the identified ones, but $\Pr(\theta \le 0.9 \mid X)$ depends on how $G$ splits its mass just below versus just above $0.9$, and $k$ runs cannot resolve that.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig13_identification_postmean_vs_lfdr.png}
+\caption{Width of the identified set: the maximum minus the minimum, over all $G$ (on a 301-point grid) that reproduce the true count distribution exactly, of the posterior mean (blue) and of the lfdr at $\tau=0.9$ (orange), for a task with $k$ successes in $k$ runs. Zero means the data determine the answer.}
+\label{fig:ident}
+\end{figure}
+
+\subsection{Testing ``reliable'' ($\theta_i > 0.9$): plug-in calls are fragile}
+
+\paragraph{The lecture methods cannot call anything at small $k$.} A task that succeeds in all $k$ runs has exact p-value $0.9^k$, which stays above $0.10$ until $k = 22$. Exact tests with BH or BY therefore made essentially no calls anywhere in the $k \le 20$ design, and none on $\tau$-bench.
+
+\paragraph{Plug-in lfdr makes calls, but its FDR is not controlled.} Table~\ref{tab:fdr} gives selected settings. When the reliable tasks are well separated from $0.9$, the NPMLE threshold rule is close to the oracle: FDR 0.018 and power 0.84 at $k=10$, versus 0.008 and 0.79. When $G$ has mass near $0.9$, the oracle itself makes no calls at $k\le 10$. At $k=10$, NPMLE still calls 21--27\% of reliable tasks, with FDR 0.09--0.16. Across the 105 settings the NPMLE threshold rule's FDR was significantly above 0.10 in 10, and the step-up rule's in 31, up to 0.20. The misspecified Beta-binomial EB reached 0.30. Among tasks that NPMLE assigned $\widehat{\lfdr} \in [0, 0.3]$ at $k=5$, 39--69\% were actually unreliable, so the estimated lfdr was not calibrated in the Week~7 sense. Positive correlation between runs of the same task (0.3) raised FDR to 0.26--0.31 for NPMLE and 0.42 for Beta-binomial EB. This is the binomial analogue of using the wrong null distribution (Week~5).
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{llcccc}
+\toprule
+$G$ & $k$ & Oracle lfdr & NPMLE lfdr$\le q$ & NPMLE step-up & Box-robust \\
+\midrule
+Separated, 40\% reliable & 10 & .008 / .79 & .018 / .84 & .091 / .91 & 0 / 0\\
+ & 30 & .005 / .98 & .006 / .97 & .087 / 1.00 & 0 / .03\\
+Overlapping, 40\% reliable & 10 & 0 / 0 & .092 / .21 & .119 / .26 & 0 / 0\\
+ & 30 & .040 / .22 & .078 / .40 & .143 / .56 & 0 / 0\\
+Mass near $\tau$ & 10 & 0 / 0 & .164 / .27 & .183 / .33 & 0 / 0\\
+ & 30 & 0 / 0 & .188 / .34 & .226 / .42 & 0 / 0\\
+\bottomrule
+\end{tabular}
+\caption{Simulated FDR / power with $J=200$, $\tau=0.9$, $q=0.1$, and 200 replicates (MCSE $\le 0.017$ for FDR). Exact test + BH had zero power in every one of these settings.}
+\label{tab:fdr}
+\end{table}
+
+\paragraph{Guaranteed methods are honest but powerless.} The box-robust rule's FDR never exceeded 0.004, but at $\tau = 0.9$ it made no calls unless $k = 30$. At $\tau=0.8$ it reached power 0.23 where BH had none. Its upper end is the upper end of an inferential interval for lfdr. That interval covered the true lfdr in at least 99.5\% of replicates but was nearly $[0,1]$ for $k \le 10$. In contrast, the identified set computed at the \emph{fitted} count distribution, which ignores sampling error, covered the truth in at most 12\% of replicates when $k \ge 10$. It is not a confidence interval.
+
+\paragraph{$\tau$-bench.} Claude 3.5 Sonnet succeeded on all 8 runs for 41 of 115 retail tasks. NPMLE gives these tasks $\widehat{\lfdr} = 0.048$ and calls all 41 reliable. Beta-binomial EB gives 0.13 and calls none. The unpooled posterior and BH call none, and the inferential interval for this lfdr is $[0, 1]$. For GPT-4o retail, the NPMLE puts 58\% of its mass on a single atom at $\theta = 0.8925$, just below the threshold. Its lfdr for a 4/4 task is therefore 0.9996 at $\tau=0.9$ but 0.0008 at $\tau=0.8$. That is a clear example of how a sharp threshold makes plug-in lfdr fragile. The held-out split tests these calls directly. Fitting on 4 of Sonnet's 8 runs, NPMLE called on average 9.4 retail tasks reliable and predicted that 76\% of them would succeed on all 4 held-out runs; 67\% did (task-clustered SE 5\%). Their held-out success rate was 0.877 (SE 0.019), below 0.9. On airline, its few calls predicted 94\% all-success and got 55\% (SE 13\%). The Beta-binomial and unpooled methods made no calls from 4 runs.
+
+\section{Conclusions, limitations and next steps}
+
+\begin{itemize}\setlength\itemsep{1pt}
+\item \textbf{Estimating each task's success probability is where empirical Bayes clearly helps.} With 4--8 runs per task it reduced error on held-out runs by 20--36\% relative to raw rates. The posterior mean is nearly identified, so the gain does not depend on details of $G$ that the data cannot determine. The simple Beta prior was the most reliable choice for 50--115 tasks.
+\item \textbf{Declaring individual tasks ``$\ge 90\%$ reliable'' from fewer than about 20 runs is not supported.} The answer depends on features of $G$ the data cannot identify. Plug-in calls can have twice the nominal FDR, and on $\tau$-bench they overpredicted held-out success. Methods with guarantees make no calls. A practitioner who needs this decision should run more trials on the candidate tasks, or lower the threshold.
+\item \textbf{Limitations.} The analysis assumes independent runs (A1). It was checked only through trial-pass effects, and run-to-run correlation is the failure mode that hurt every method most in simulation. The held-out MSE standard errors treat tasks as independent and ignore the shared fitted $G$. $\tau$-bench has only two models, with 4 and 8 runs.
+\item \textbf{Next steps.} (1) A margin hypothesis $\theta_i > \tau + \delta$, or the local false sign rate idea, to soften the sharp threshold that drives non-identification. (2) Adaptive designs that spend extra runs on tasks whose posterior is near $\tau$; this violates A3, so the model has to include the stopping rule. (3) Tighter confidence sets for $G$ than a Bonferroni box, e.g.\ based on a likelihood ratio. (4) More models and benchmarks with more runs per task, to test whether the estimation gains replicate.
+\end{itemize}
+
+\paragraph{Code and data.} All code, tests, simulation outputs and figures are at \url{https://github.com/shikharsehgal1/agent-reliability-eb}. The $\tau$-bench data are MIT-licensed and downloaded by a script at a pinned commit.
+
+\bibliographystyle{plainnat}
+\bibliography{../references}
+\end{document}
