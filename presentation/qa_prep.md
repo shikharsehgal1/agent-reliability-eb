@@ -89,12 +89,17 @@
 
 **Is the held-out MSE estimate really unbiased?**
 - E[(est − y)^2] = MSE + E[theta(1 − theta)]/m, and y(1 − y)/(m − 1) is unbiased for theta(1 − theta)/m.
-- The SEs treat tasks as independent and ignore the shared fitted G, so they are approximate.
+- The SEs come from a task bootstrap that refits G in every resample, so they include the uncertainty from the shared fitted G.
 
 **Isn't GPT-4o's NPMLE lfdr flip strange (0.9996 at tau = 0.9 vs 0.0008 at 0.8)?**
 - Yes, and that is the point.
 - The fitted G put 58% of its mass at 0.8925, just below 0.9, so the answer depends on which side of the threshold one atom sits.
 - The data cannot tell 0.8925 from 0.91.
+
+**Why tau = 0.9 and not 0.8?**
+- The threshold is a deployment choice (how often must the agent succeed?), not a statistical one. I report 0.9 with the 0.85 margin rule.
+- At 0.8 the plug-in rule gains power (simulation average 0.37 to 0.60) but still has FDR significantly above 0.1 in 9 of 105 settings (10 at 0.9, max 0.15).
+- On the real data, NPMLE calls go from 173 to 397 and Beta-binomial from 0 to 215. Four datasets jump from 0 calls to 25-80 because a fitted atom changes sides. The box-robust rule still calls nothing. The 0.8 calls were not checked on held-out runs.
 
 **Did you try ASH's conservative prior (week 4)?**
 - Yes. ASH puts a Dirichlet penalty (lambda0 = 10) on the null weight so lfdr errs on the conservative side. Here the "null" is theta <= 0.9, so the penalty is 9 * log G([0, 0.9]).
