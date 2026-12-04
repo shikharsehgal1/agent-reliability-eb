@@ -53,3 +53,23 @@ oracle_marginal <- function(k, G) mix_kernel_integrals(0:k, k, G, tau = 1)$den
 
 # Pr(theta > tau) under G: the expected fraction of reliable tasks.
 prob_reliable <- function(G, tau) 1 - p_mix(tau, G)
+
+# Oracle lfdr when runs are correlated: theta ~ G and X | theta beta-binomial with mean
+# k theta and intra-task correlation rho (simulate_dataset(dependence = "within_corr")).
+# Integrated numerically over each Beta component.
+oracle_lfdr_rho <- function(x, k, G, tau, rho) {
+  n <- max(length(x), length(k)); x <- rep_len(x, n); k <- rep_len(k, n)
+  key <- paste(x, k); u <- !duplicated(key)
+  one <- function(xx, kk) {
+    f <- function(p, c) G$w[c] * dbeta(p, G$a[c], G$b[c]) * dbetabinom_rho(xx, kk, p, rho)
+    num <- den <- 0
+    for (c in seq_along(G$w)) {
+      lo <- integrate(f, 0, tau, c = c, rel.tol = 1e-8, subdivisions = 1000L)$value
+      num <- num + lo
+      den <- den + lo + integrate(f, tau, 1, c = c, rel.tol = 1e-8, subdivisions = 1000L)$value
+    }
+    num / den
+  }
+  vals <- mapply(one, x[u], k[u])
+  vals[match(key, key[u])]
+}

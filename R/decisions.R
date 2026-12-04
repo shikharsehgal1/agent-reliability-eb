@@ -38,15 +38,18 @@ reject_lfdr_threshold <- function(lfdr, q) lfdr <= q
 #
 # The split of q is a choice: any box level alpha = s * q with threshold (1 - s) * q gives
 # FDR <= alpha + (1 - s) q = q by the same argument (box_share = s, default 1/2). The box
-# can be the Clopper-Pearson cell box or the DKW band on the CDF (box = "dkw").
+# can be the Clopper-Pearson cell box, the DKW band on the CDF (box = "dkw"), or the
+# likelihood-ratio set (box = "lr", asymptotic coverage). rho > 0 uses the beta-binomial
+# kernel for correlated runs (then the guarantee holds under that model with that rho).
 reject_robust <- function(x, k, q, tau, grid, rule = c("threshold", "stepup"),
-                          box_share = 0.5, box = c("cp", "dkw")) {
+                          box_share = 0.5, box = c("cp", "dkw", "lr"), rho = 0) {
   rule <- match.arg(rule); box <- match.arg(box)
   alpha <- box_share * q; cut <- (1 - box_share) * q
-  con <- if (box == "cp") cp_box_constraints(x, k, alpha = alpha) else dkw_constraints(x, k, alpha = alpha)
+  con <- switch(box, cp = cp_box_constraints(x, k, alpha = alpha),
+                dkw = dkw_constraints(x, k, alpha = alpha), lr = lr_set(x, k, alpha = alpha))
   # For the threshold rule only U_i <= cut matters; for step-up, values above the
   # stopping point are set to 1, which can only lose power.
-  U <- robust_lfdr_upper(x, k, con, grid, tau, stop_above = cut)
+  U <- robust_lfdr_upper(x, k, con, grid, tau, stop_above = cut, rho = rho)
   if (rule == "threshold") U <= cut else reject_lfdr_stepup(U, cut)
 }
 

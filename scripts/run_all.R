@@ -8,9 +8,11 @@ steps <- c("tests/run_tests.R", "scripts/01_examples.R", "scripts/02_simulation.
 if (length(list.files("data/raw/tau_bench", pattern = "json$"))) steps <- c(steps, "scripts/06_tau_bench.R",
                                                                        "scripts/07_tau_bench_estimation.R")
 steps <- c(steps, "scripts/08_estimation_sim.R", "scripts/05_figures_tables.R")
-# Long follow-up studies (about 1.5 h on 9 cores); opt in with FOLLOWUPS=1.
+# Long follow-up studies (several hours on 9 cores; 11 alone took 12 h); opt in with FOLLOWUPS=1.
 if (Sys.getenv("FOLLOWUPS") == "1")
-  steps <- c(steps, "scripts/09_followups_sim.R", "scripts/10_coverage_margin.R", "scripts/11_ash_penalty_sim.R")
+  steps <- c(steps, "scripts/09_followups_sim.R", "scripts/10_coverage_margin.R", "scripts/11_ash_penalty_sim.R",
+             "scripts/12_lr_dependence_sim.R", "scripts/13_margin_rule_sim.R",
+             if (length(list.files("data/raw/tau_bench", pattern = "json$"))) "scripts/14_tau_bench_followups.R")
 for (s in steps) {
   cat("\n==========", s, "==========\n")
   t0 <- Sys.time()

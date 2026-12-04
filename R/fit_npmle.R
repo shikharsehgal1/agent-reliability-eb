@@ -27,8 +27,26 @@ collapse_counts <- function(x, k) {
        index = match(key, lev))
 }
 
-kernel_matrix <- function(x, k, grid) {
+# Kernel Pr(X = x | theta, k runs) on the grid. rho = 0 is the binomial model. rho > 0
+# makes runs of a task exchangeable with intra-task correlation rho and per-run success
+# probability theta: X | theta is beta-binomial with mean k theta (see dbetabinom_rho).
+kernel_matrix <- function(x, k, grid, rho = 0) {
+  if (rho > 0) return(outer(seq_along(x), seq_along(grid), function(i, j) dbetabinom_rho(x[i], k[i], grid[j], rho)))
   outer(seq_along(x), seq_along(grid), function(i, j) dbinom(x[i], k[i], grid[j]))
+}
+
+# Beta-binomial pmf with mean k * theta and intra-class correlation rho between runs:
+# the per-task run probability is Beta(theta (1 - rho) / rho, (1 - theta) (1 - rho) / rho).
+# theta = 0 or 1 gives a point mass, as in the binomial case.
+dbetabinom_rho <- function(x, k, theta, rho) {
+  n <- max(length(x), length(k), length(theta))
+  x <- rep_len(x, n); k <- rep_len(k, n); theta <- rep_len(theta, n)
+  out <- numeric(n)
+  lo <- theta <= 0; hi <- theta >= 1; mid <- !lo & !hi
+  out[lo] <- as.numeric(x[lo] == 0); out[hi] <- as.numeric(x[hi] == k[hi])
+  a <- theta[mid] * (1 - rho) / rho; b <- (1 - theta[mid]) * (1 - rho) / rho
+  out[mid] <- exp(lchoose(k[mid], x[mid]) + lbeta(x[mid] + a, k[mid] - x[mid] + b) - lbeta(a, b))
+  out
 }
 
 fit_npmle <- function(x, k, grid = make_grid(), method = c("barrier", "em"), ...) {
@@ -49,10 +67,10 @@ fit_npmle <- function(x, k, grid = make_grid(), method = c("barrier", "em"), ...
 # 2017; Week 4, default lambda0 = 10), here with "null" meaning theta <= tau. It makes
 # the fitted G, and hence lfdr, more conservative.
 fit_npmle_barrier <- function(x, k, grid, smooth = 0, gap_target = 1e-7,
-                              max_newton = 500, null_penalty = 0, penalty_tau = 0.9) {
+                              max_newton = 500, null_penalty = 0, penalty_tau = 0.9, rho = 0) {
   cc <- collapse_counts(x, k)
   J <- sum(cc$n); M <- length(grid)
-  L <- kernel_matrix(cc$x, cc$k, grid)
+  L <- kernel_matrix(cc$x, cc$k, grid, rho)
   w <- rep(1 / M, M)
   v <- as.numeric(grid <= penalty_tau)
   mu_final <- if (smooth > 0) smooth else gap_target * J / M
@@ -92,7 +110,7 @@ fit_npmle_barrier <- function(x, k, grid, smooth = 0, gap_target = 1e-7,
   list(grid = grid, w = w, loglik = sum(cc$n * log(drop(L %*% w))),
        kkt_gap = gap, iter = newton,
        converged = if (smooth > 0) newton < max_newton else gap < 10 * gap_target,
-       smooth = smooth, J = J, method = "barrier")
+       smooth = smooth, J = J, method = "barrier", rho = rho)
 }
 
 fit_npmle_em <- function(x, k, grid, init = NULL, smooth = 0,
@@ -151,11 +169,13 @@ fit_npmle_em <- function(x, k, grid, init = NULL, smooth = 0,
 # Plug-in lfdr: Pr(theta <= tau | x, k) under the fitted grid G.
 lfdr_npmle <- function(fit, x, k, tau) {
   cc <- collapse_counts(x, k)
-  L <- kernel_matrix(cc$x, cc$k, fit$grid)
+  L <- kernel_matrix(cc$x, cc$k, fit$grid, fit_rho(fit))
   num <- drop(L %*% (fit$w * (fit$grid <= tau)))
   den <- drop(L %*% fit$w)
   (num / den)[cc$index]
 }
 
 # Fitted marginal pmf of X for tasks with k runs.
-npmle_marginal <- function(fit, k) drop(kernel_matrix(0:k, rep(k, k + 1), fit$grid) %*% fit$w)
+npmle_marginal <- function(fit, k) drop(kernel_matrix(0:k, rep(k, k + 1), fit$grid, fit_rho(fit)) %*% fit$w)
+
+fit_rho <- function(fit) if (is.null(fit$rho)) 0 else fit$rho

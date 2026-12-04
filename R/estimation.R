@@ -8,7 +8,7 @@
 # E[theta^m | X = x, k] under a grid NPMLE fit.
 post_moment_npmle <- function(fit, x, k, m = 1) {
   cc <- collapse_counts(x, k)
-  L <- kernel_matrix(cc$x, cc$k, fit$grid)
+  L <- kernel_matrix(cc$x, cc$k, fit$grid, fit_rho(fit))
   (drop(L %*% (fit$w * fit$grid^m)) / drop(L %*% fit$w))[cc$index]
 }
 

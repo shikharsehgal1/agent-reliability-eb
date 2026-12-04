@@ -128,9 +128,8 @@ Mass near 0.9 & 30 & 0 / 0 & \textbf{.188} / .34\\
 \vspace{4pt}
 \begin{itemize}
 \item Exact test + BH: \textbf{zero} calls until $k \ge 22$ (since $0.9^k > 0.1$).
-\item A rule with guaranteed FDR $\le 0.1$: worst FDR 0.004, but \textbf{no calls} at $k \le 10$.
+\item A rule with guaranteed FDR $\le 0.1$: worst FDR 0.004, but \textbf{no calls} at $k \le 10$. A likelihood-ratio confidence set helps only at $k=30$ (power .41 vs .15).
 \item ASH's conservative prior (week 4) fixes FDR under independence, but makes \textbf{no} $\tau$-bench calls.
-\item Correlated tries ($\rho=0.3$, $k=30$): \textbf{every} rule breaks, even BH (0.27).
 \item \textbf{$\tau$-bench} (Sonnet retail, fit on 4 tries): NPMLE predicted 76\% of its ``reliable'' tasks would pass all 4 held-out tries; \textbf{67\%} did (SE 5\%).
 \end{itemize}
 \note{1.5 min. FDR = average fraction of "reliable" calls that are wrong; power = fraction of truly reliable tasks found. Oracle = the lfdr rule if we knew the true G.}
@@ -138,32 +137,50 @@ Mass near 0.9 & 30 & 0 / 0 & \textbf{.188} / .34\\
 
 \begin{frame}{Finding 4: ask a question the data can answer}
 \begin{columns}[T]
-\begin{column}{0.62\textwidth}
+\begin{column}{0.56\textwidth}
 \includegraphics[width=\linewidth]{fig14_margin_identification.png}
 \end{column}
-\begin{column}{0.38\textwidth}\small
-Mass near 0.9, $k=8$, task 8/8. Width of the identified set:
+\begin{column}{0.44\textwidth}\footnotesize
+Mass near 0.9, $k=8$, task 8/8. Width of the identified set:\\
+$\Pr(\theta \le 0.90 \mid X)$: \textbf{0.95}; \ $\Pr(\theta \le 0.85 \mid X)$: 0.20;\\
+$\E[(0.9-\theta)_+ \mid X]$: 0.011; \ $\E[\theta \mid X]$: $10^{-5}$.\\[2pt]
+Like week 5: lfdr really means ``effect is small''.\\[4pt]
+\textbf{Margin rule:} call if $\Pr(\theta \le 0.85 \mid X) \le 0.1$.
 \begin{itemize}
-\item $\Pr(\theta \le 0.90 \mid X)$: \textbf{0.95}
-\item $\Pr(\theta \le 0.85 \mid X)$: 0.20
-\item $\E[(0.9-\theta)_+ \mid X]$: 0.011
-\item $\E[\theta \mid X]$: $10^{-5}$
+\item 105 settings: excess FDR in 5 (sharp rule: 10); power .52 (.37)
+\item $\tau$-bench held-out: called tasks succeed \textbf{0.886} (SE .017) of the time, $>$ 0.85
 \end{itemize}
-The data can say a task is \emph{not far below} 0.9, not which side of exactly 0.9 it is on. Like week 5: lfdr really means ``effect is small''.
 \end{column}
 \end{columns}
 \note{1 min. Each bar: max minus min of the answer over all G that give exactly the true count distribution. Colors are the five questions; panels are the true G; x-axis is the number of tries. Red, the sharp threshold, is tall; blue, the posterior mean, is invisible.}
 \end{frame}
 
-\begin{frame}{Conclusions and next steps}
+\begin{frame}{Finding 5: correlated tries are the binding assumption}
+\small
+Tries of a task correlated ($\rho$) $\Rightarrow$ counts are beta-binomial, not binomial.
+\begin{itemize}
+\item $\rho$ is \textbf{not identified} from counts: a beta-binomial mixture is a binomial mixture (de Finetti). Like the empirical null (week 5), it must come from outside.
+\item \textbf{Simulation} ($\rho=0.3$, $k=30$): binomial NPMLE FDR 0.41--0.47; every rule fails, even guaranteed ones.
+\begin{itemize}\small
+\item NPMLE with the \emph{true} $\rho$: FDR $\le 0.16$; with a wrong $\rho$: 0.25--0.37.
+\end{itemize}
+\item \textbf{$\tau$-bench} (Sonnet retail): log-likelihood $-223.9 \to -224.2$ from $\rho=0$ to $0.3$, but
+\begin{itemize}\small
+\item posterior mean of an 8/8 task: 0.95 $\to$ 0.81
+\item NPMLE ``$>0.9$'' calls: 41 $\to$ \textbf{0} at $\rho=0.2$; margin calls stable until $\rho=0.3$
+\end{itemize}
+\end{itemize}
+\note{1 min. The point: the data cannot tell us rho, and the answers depend on it. Any reliability claim is conditional on independent tries.}
+\end{frame}
+
+\begin{frame}{Conclusions}
 \begin{itemize}
 \item \textbf{Use EB to estimate each task's success probability.} Beta-binomial EB beat raw rates on all 4 datasets, and posterior means are identified.
 \item \textbf{Do not certify individual tasks as ``$\ge$90\% reliable'' from $<$20 tries.} The answer depends on what the data cannot pin down; plug-in calls are overconfident, and guaranteed methods abstain.
-\item \textbf{Ask about a margin}: ``not far below 0.9'' is identified; ``above exactly 0.9'' is not.
-\item \textbf{Limitations:} assumes tries are independent (correlated tries raised FDR to 0.26--0.47 in simulation); only 2 models.
+\item \textbf{Ask about a margin}: ``not far below 0.9'' is identified; ``above exactly 0.9'' is not. The margin rule makes more correct calls with fewer failures, and its $\tau$-bench calls held up on held-out tries.
+\item \textbf{Independence of tries is the binding assumption}: its strength $\rho$ is not identified, and $\rho = 0.2$ removes every $\tau$-bench call at 0.9.
+\item \textbf{Limitations:} only 2 models with 4 and 8 tries.
 \end{itemize}
-\vspace{4pt}
-\textbf{Next:} a decision rule built on a margin ($\Pr(\theta_i \le 0.85 \mid X)$); model correlated tries (an ``empirical null'' for runs); spend extra tries adaptively on borderline tasks; more benchmarks.
 \vfill
 \centering\small Code, tests, figures: \texttt{github.com/shikharsehgal1/agent-reliability-eb}
 \note{1 min.}

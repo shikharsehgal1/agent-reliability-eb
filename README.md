@@ -104,8 +104,12 @@ separately because they take long: `09_followups_sim.R` (dependence at k = 30, t
 q split and DKW band of the box-robust rule, ASH-style penalty, support line; ~65 min),
 `10_coverage_margin.R` (interval coverage at every count, margin identification,
 near-miss decomposition, figure 14; ~6 min) and `11_ash_penalty_sim.R` (ASH-style
-conservative NPMLE on the full 105-cell design). `run_all.R` runs them when
-`FOLLOWUPS=1`. Set
+conservative NPMLE on the full 105-cell design), `12_lr_dependence_sim.R`
+(likelihood-ratio confidence set and the correlated-runs model; ~50 min),
+`13_margin_rule_sim.R` (margin rule Pr(theta <= 0.85 | X) <= q on the 105-cell design;
+~90 min) and `14_tau_bench_followups.R` (tau-bench calls at 0.9 and 0.85, held-out
+check of margin calls, sensitivity to the run correlation rho). `run_all.R` runs them
+when `FOLLOWUPS=1`. Set
 `NREP=20` for a quick pass. Every replicate has its own seed
 (`100000 * scenario_id + replicate`), so results do not depend on parallel scheduling.
 
@@ -117,12 +121,13 @@ R/            mixing.R       Beta-mixture G, exact oracle lfdr and marginals
               fit_npmle.R    grid NPMLE: barrier interior point and EM/SQUAREM
               fit_betabinom.R  Beta-binomial EB, unpooled Beta(1,1)
               decisions.R    exact p-values, BH, BY, lfdr threshold and step-up
-              bounds.R       identified sets (A) and confidence-box intervals (B) via LP
+              bounds.R       identified sets (A), confidence-box / DKW / likelihood-ratio
+                             intervals (B) via LP and cutting planes
               metrics.R      FDP, power, near-boundary calls, calibration, Jaccard
               scenarios.R    the factorial design
               replicate.R    one replicate; aggregation with Monte Carlo SEs
               estimation.R   posterior means / moments (task-level estimation of theta)
-scripts/      01..11, run_all.R, install_deps.R, fetch_tau_bench.sh
+scripts/      01..14, run_all.R, install_deps.R, fetch_tau_bench.sh
 tests/        testthat suite (formulas, normalisation, NPMLE, LP bounds, reproducibility)
 results/      tables/*.csv, figures/*.png, summary.md (all generated)
 report/       final_report.tex / .pdf (final course report; build with `tectonic`)
@@ -181,8 +186,17 @@ any call at q = 0.10 in the small-k cells.
 * An ASH-style null penalty (Stephens 2017, lambda0 = 10) makes the NPMLE lfdr
   conservative; on tau-bench it fits as well as the NPMLE (LR p = 0.37 on Sonnet
   retail) and makes no calls. See `results/tables/ash_penalty_sim.csv`.
+* A margin rule, Pr(theta <= 0.85 | X) <= 0.1, had serious-error FDR significantly
+  above 0.1 in 5 of 105 settings (sharp rule: 10) and power 0.52 (sharp: 0.37). On
+  tau-bench its held-out success rate was 0.886 (SE 0.017) for Sonnet retail.
+* A likelihood-ratio confidence set is tighter than the Clopper-Pearson box (power 0.41
+  vs 0.15 at k = 30, tau = 0.9) but still makes no calls at k <= 10.
 * Within-task run correlation 0.3 at k = 30 broke every rule, including BH (FDR 0.27)
-  and the box-robust rule (0.11-0.32): their guarantees assume binomial runs.
+  and the box-robust rule (0.11-0.32): their guarantees assume binomial runs. The run
+  correlation rho is not identified from counts; a beta-binomial NPMLE at the true rho
+  keeps FDR <= 0.16, a wrong rho does not, and on tau-bench rho = 0.2 removes every
+  NPMLE call at 0.9. See `results/tables/lr_dependence_sim.csv`,
+  `margin_rule_sim.csv`, `tau_bench_rho_sensitivity.csv`.
 
 Every table, with Monte Carlo SEs, is in `results/summary.md`.
 

@@ -25,14 +25,14 @@
 # h = grid this bounds the posterior mean, which depends on G only through moments up
 # to k0 + 1 and so is far better identified than lfdr, whose indicator h is not smooth.
 lfdr_bounds <- function(x0, k0, constraints, grid, tau, return_extremes = FALSE,
-                        h = as.numeric(grid <= tau)) {
+                        h = as.numeric(grid <= tau), rho = 0) {
   M <- length(grid)
-  b0 <- dbinom(x0, k0, grid)
+  b0 <- drop(kernel_matrix(x0, k0, grid, rho))
   rows <- list(c(b0, 0), c(rep(1, M), -1))
   dirs <- c("=", "=")
   rhs <- c(1, 0)
   for (con in constraints) {
-    B <- kernel_matrix(0:con$k, rep(con$k, con$k + 1), grid)
+    B <- kernel_matrix(0:con$k, rep(con$k, con$k + 1), grid, rho)
     # "cdf" constraints bound the cumulative probabilities Pr(X <= x), x = 0..k-1.
     if (identical(con$type, "cdf")) B <- apply(B, 2, cumsum)[seq_len(con$k), , drop = FALSE]
     for (r in seq_len(nrow(B))) {
@@ -70,13 +70,14 @@ lfdr_bounds <- function(x0, k0, constraints, grid, tau, return_extremes = FALSE,
 # supremum. For each k we therefore scan x downward from k and stop after the first
 # value whose bound exceeds `stop_above`; tasks with smaller x are then also above it
 # and get U_i = 1 (a valid, conservative bound). LP failures also give U_i = 1.
-robust_lfdr_upper <- function(x, k, constraints, grid, tau, stop_above = 1) {
+robust_lfdr_upper <- function(x, k, constraints, grid, tau, stop_above = 1, rho = 0) {
   U <- rep(1, length(x))
   for (kk in sort(unique(k))) {
     for (x0 in kk:0) {
       idx <- k == kk & x == x0
       if (!any(idx)) next
-      u <- lfdr_bounds(x0, kk, constraints, grid, tau)$upper
+      u <- if (inherits(constraints, "lr_set")) lr_bounds(x0, kk, constraints, grid, tau, rho = rho, which = "upper", stop_above = stop_above)$upper
+           else lfdr_bounds(x0, kk, constraints, grid, tau, rho = rho)$upper
       if (is.na(u)) u <- 1
       U[idx] <- u
       if (u > stop_above) break
@@ -125,4 +126,117 @@ cp_box_constraints <- function(x, k, alpha = 0.05) {
     upper <- ifelse(n == N, 1, qbeta(1 - a / 2, n + 1, N - n))
     list(k = kk, lower = lower, upper = upper)
   })
+}
+
+# (B'') Likelihood-ratio confidence set for the count distributions:
+#   { f : 2 sum_g sum_x n_gx log(phat_gx / f_gx) <= qchisq(1 - alpha, sum_g k_g) },
+# the multinomial Wilks set (asymptotic coverage 1 - alpha; checked by simulation in
+# scripts/12_lr_dependence_sim.R). Unlike the Bonferroni box it is one joint set, shaped
+# by the data, so it can be much smaller in directions where cells are well estimated.
+# The set is convex in f, and f = B w is linear in the grid weights, so bounds on a
+# posterior expectation are found by Charnes-Cooper LPs with tangent-plane cuts
+# (outer approximation; see lr_bounds). Cuts are supporting hyperplanes at the point where
+# the segment from the NPMLE marginal (the most interior point) to the LP optimiser leaves
+# the set, which converges much faster than cutting at the optimiser itself. Cuts are valid for every objective, so they are
+# stored in an environment and shared across calls.
+lr_set <- function(x, k, alpha = 0.05) {
+  ks <- sort(unique(k))
+  groups <- lapply(ks, function(kk) list(k = kk, n = tabulate(x[k == kk] + 1, nbins = kk + 1)))
+  crit <- qchisq(1 - alpha, df = sum(ks)) / 2
+  # Implied lower bounds on cells with n > 0: n_x log(phat_x / f_x) <= crit + (N - n_x)
+  # log(1 / (1 - phat_x)), since the other terms total at least (N - n_x) log((1 - phat_x)
+  # / (1 - f_x)) >= -(N - n_x) log(1 / (1 - phat_x)) by the log-sum inequality.
+  for (g in seq_along(groups)) {
+    n <- groups[[g]]$n; N <- sum(n); ph <- n / N
+    slack <- ifelse(ph < 1, (N - n) * -log1p(-ph), 0)
+    groups[[g]]$floor <- ifelse(n > 0, ph * exp(-(crit + slack) / pmax(n, 1)), 0)
+  }
+  structure(list(groups = groups, crit = crit, alpha = alpha, x = x, k = k, cuts = new.env()), class = "lr_set")
+}
+
+# Bounds on E[h(theta) | X = x0, k0 runs] over all grid G whose count distributions lie
+# in the LR set. Each LP is over a polytope containing the set, so its optimum is a valid
+# (conservative) bound; we add a cut at the optimiser until it lies in the set (relative
+# tolerance tol on the LR statistic), at which point the bound is attained.
+lr_bounds <- function(x0, k0, lr, grid, tau, h = as.numeric(grid <= tau), rho = 0,
+                      which = c("both", "upper", "lower"), tol = 1e-3, max_cuts = 200,
+                      stop_above = Inf, max_keep = 150) {
+  which <- match.arg(which)
+  M <- length(grid)
+  b0 <- drop(kernel_matrix(x0, k0, grid, rho))
+  Bs <- lapply(lr$groups, function(g) kernel_matrix(0:g$k, rep(g$k, g$k + 1), grid, rho))
+  B <- do.call(rbind, Bs)                       # all cells of all groups
+  n <- unlist(lapply(lr$groups, `[[`, "n")); fl <- unlist(lapply(lr$groups, `[[`, "floor"))
+  pos <- n > 0
+  ph <- unlist(lapply(lr$groups, function(g) g$n / sum(g$n)))
+  stat <- function(f) sum(n[pos] * log(ph[pos] / f[pos]))
+  key <- paste0("rho", rho, "_M", M)
+  if (is.null(lr$cuts[[key]])) {
+    lr$cuts[[key]] <- list()
+    fit <- fit_npmle(lr$x, lr$k, grid = grid, rho = rho)
+    lr$cuts[[paste0(key, "_center")]] <- fit$w
+  }
+  center_w <- lr$cuts[[paste0(key, "_center")]]
+  center <- drop(B %*% center_w)
+  ratio <- function(w) sum(b0 * h * w) / sum(b0 * w)
+  # The set contains no binomial (or beta-binomial) mixture when even the NPMLE fails it.
+  if (stat(center) > lr$crit) return(list(lower = 0, upper = 1, converged = c(FALSE, FALSE)))
+  base_A <- rbind(c(b0, 0), c(rep(1, M), -1), cbind(B[pos, , drop = FALSE], -fl[pos]))
+  base_dir <- c("=", "=", rep(">=", sum(pos)))
+  base_rhs <- c(1, 0, rep(0, sum(pos)))
+  obj <- c(b0 * h, 0)
+  # Each LP value bounds the optimum from outside; each boundary point is a feasible G
+  # and bounds it from inside. Stop when the two agree to within gap_tol, or (for the
+  # upper bound, when only the comparison with stop_above matters) as soon as either
+  # side settles it. In the last case the returned upper value is a feasible lfdr above
+  # stop_above, not the supremum.
+  gap_tol <- 1e-3
+  solve <- function(direction) {
+    inner <- if (direction == "max") -Inf else Inf
+    for (it in seq_len(max_cuts)) {
+      cuts <- lr$cuts[[key]]
+      A <- base_A; dirs <- base_dir; rhs <- base_rhs
+      if (length(cuts)) {
+        A <- rbind(A, do.call(rbind, lapply(cuts, function(cu) c(drop(cu$a %*% B), -cu$b))))
+        dirs <- c(dirs, rep("<=", length(cuts))); rhs <- c(rhs, rep(0, length(cuts)))
+      }
+      s <- NULL
+      for (sc in c(196, 4, 0)) {
+        s <- lpSolve::lp(direction, obj, A, dirs, rhs, scale = sc)
+        if (s$status == 0) break
+      }
+      if (s$status != 0) return(list(value = NA_real_, converged = FALSE))
+      w <- s$solution[1:M] / s$solution[M + 1]
+      f <- drop(B %*% w)
+      if (all(f[pos] > 0) && stat(f) <= lr$crit * (1 + tol)) return(list(value = s$objval, converged = TRUE))
+      if (direction == "max" && is.finite(stop_above) && s$objval <= stop_above) return(list(value = s$objval, converged = TRUE))
+      # Boundary point on the segment center -> f (stat is convex along it), then the
+      # tangent cut of the convex constraint sum n log(phat / f) <= crit there:
+      #   sum_x (-n_x / f_x) f'_x <= crit - stat(f) - N.
+      lo_l <- 0; hi_l <- 1
+      for (b_it in 1:50) {
+        mid <- (lo_l + hi_l) / 2; fm <- center + mid * (f - center)
+        if (all(fm[pos] > 0) && stat(fm) <= lr$crit) lo_l <- mid else hi_l <- mid
+      }
+      wb <- center_w + lo_l * (w - center_w)
+      rb <- ratio(wb)
+      inner <- if (direction == "max") max(inner, rb) else min(inner, rb)
+      if (abs(s$objval - inner) <= gap_tol) return(list(value = s$objval, converged = TRUE))
+      if (direction == "max" && inner > stop_above) return(list(value = inner, converged = TRUE))
+      f <- center + lo_l * (f - center)
+      f <- pmax(f, fl * 0.5, 1e-300)
+      a <- numeric(length(n)); a[pos] <- -n[pos] / f[pos]
+      # Scale each cut to unit max coefficient; raw coefficients reach 1e7 when a cell
+      # probability is tiny, which made lpSolve's dual simplex stall.
+      sc_a <- max(abs(a))
+      # Keep the most recent max_keep cuts so the LPs stay small; dropping a cut only
+      # loosens the outer approximation, so every bound stays valid.
+      cuts <- c(lr$cuts[[key]], list(list(a = a / sc_a, b = (lr$crit - stat(f) - sum(n)) / sc_a)))
+      lr$cuts[[key]] <- utils::tail(cuts, max_keep)
+    }
+    list(value = s$objval, converged = FALSE)   # still a valid outer bound
+  }
+  hi <- if (which != "lower") solve("max") else list(value = NA_real_, converged = NA)
+  lo <- if (which != "upper") solve("min") else list(value = NA_real_, converged = NA)
+  list(lower = lo$value, upper = hi$value, converged = c(lo$converged, hi$converged))
 }

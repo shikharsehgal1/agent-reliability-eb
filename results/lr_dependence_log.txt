@@ -1,0 +1,73 @@
+(1a) using cached results/tables/lr_interval_coverage.csv; set RERUN=1 to recompute
+cell 2 done
+cell 4 done
+cell 8 done
+cell 6 done
+cell 7 done
+cell 5 done
+cell 3 done
+cell 1 done
+cell 10 done
+cell 9 done
+cell 12 done
+cell 14 done
+cell 17 done
+cell 18 done
+cell 16 done
+cell 11 done
+cell 15 done
+cell 20 done
+cell 13 done
+cell 19 done
+cell 22 done
+cell 24 done
+cell 21 done
+cell 23 done
+(1b, 2) operating characteristics: 24 cells x 200 reps in 49.6 min
+                     rule rho  k  max_FDR cells_sig_above_q mean_power
+                    npmle 0.0 10 1.52e-01                 1   0.544583
+             oracle_binom 0.0 10 4.55e-02                 0   0.399338
+          robust_cp_s0.25 0.0 10 7.25e-05                 0   0.001569
+          robust_lr_s0.25 0.0 10 1.48e-04                 0   0.005146
+           robust_lr_s0.5 0.0 10 0.00e+00                 0   0.000000
+                    npmle 0.0 30 1.61e-01                 1   0.698055
+             oracle_binom 0.0 30 4.20e-02                 0   0.594380
+          robust_cp_s0.25 0.0 30 1.46e-03                 0   0.179603
+          robust_lr_s0.25 0.0 30 1.51e-03                 0   0.227194
+           robust_lr_s0.5 0.0 30 1.10e-03                 0   0.193395
+                    npmle 0.1 10 2.54e-01                 5   0.592357
+           npmle_rho_true 0.1 10 1.16e-01                 1   0.474320
+          npmle_rho_wrong 0.1 10 2.78e-01                 1   0.241021
+             oracle_binom 0.1 10 9.68e-02                 0   0.442914
+               oracle_rho 0.1 10 9.68e-02                 0   0.442914
+          robust_cp_s0.25 0.1 10 1.27e-04                 0   0.001119
+          robust_lr_s0.25 0.1 10 1.84e-04                 0   0.001665
+ robust_lr_s0.25_rho_true 0.1 10 0.00e+00                 0   0.000000
+           robust_lr_s0.5 0.1 10 0.00e+00                 0   0.000527
+                    npmle 0.1 30 4.07e-01                 5   0.730766
+           npmle_rho_true 0.1 30 1.40e-01                 1   0.557354
+          npmle_rho_wrong 0.1 30 2.57e-01                 1   0.351932
+             oracle_binom 0.1 30 1.91e-01                 3   0.641422
+               oracle_rho 0.1 30 4.96e-02                 0   0.414232
+          robust_cp_s0.25 0.1 30 3.37e-02                 0   0.305473
+          robust_lr_s0.25 0.1 30 3.44e-02                 0   0.327686
+ robust_lr_s0.25_rho_true 0.1 30 6.85e-04                 0   0.032311
+           robust_lr_s0.5 0.1 30 2.90e-02                 0   0.282157
+                    npmle 0.3 10 3.63e-01                 6   0.721415
+           npmle_rho_true 0.3 10 1.56e-01                 1   0.375787
+          npmle_rho_wrong 0.3 10 2.93e-01                 5   0.622698
+             oracle_binom 0.3 10 1.73e-01                 2   0.491457
+               oracle_rho 0.3 10 9.19e-02                 0   0.304435
+          robust_cp_s0.25 0.3 10 7.25e-03                 0   0.008324
+          robust_lr_s0.25 0.3 10 9.48e-03                 0   0.010762
+ robust_lr_s0.25_rho_true 0.3 10 0.00e+00                 0   0.000000
+           robust_lr_s0.5 0.3 10 1.22e-03                 0   0.001970
+                    npmle 0.3 30 4.71e-01                 6   0.809914
+           npmle_rho_true 0.3 30 1.29e-01                 1   0.441077
+          npmle_rho_wrong 0.3 30 3.74e-01                 5   0.713218
+             oracle_binom 0.3 30 3.54e-01                 6   0.705317
+               oracle_rho 0.3 30 8.99e-02                 0   0.362482
+          robust_cp_s0.25 0.3 30 3.09e-01                 4   0.608471
+          robust_lr_s0.25 0.3 30 3.54e-01                 4   0.649348
+ robust_lr_s0.25_rho_true 0.3 30 0.00e+00                 0   0.000000
+           robust_lr_s0.5 0.3 30 1.49e-01                 2   0.496331

@@ -55,12 +55,11 @@
 - A fixed Beta(1,1) prior does not borrow across tasks, and it was worse than Beta-binomial EB on 3 of 4 datasets.
 - F-modeling (a Robbins / Tweedie-style formula) would need the count distribution with k+1 tries, which we never observe. So we have to model G.
 
-**(v) What would you do next?**
-- A decision rule based on a margin, e.g. call reliable if Pr(theta <= 0.85 | X) <= 0.1. I showed its target is identified; I have not yet studied its FDR/power.
-- Model correlated tries (e.g. beta-binomial within a task), the analogue of week 5's empirical null.
-- Spend extra tries adaptively on borderline tasks, modelling the stopping rule.
-- Tighter confidence sets for G (a likelihood-ratio set; the DKW band was not tighter).
-- More models and benchmarks with more tries per task.
+**(v) What did the follow-ups show?** (all were run; none is left as future work)
+- Margin rule, call if Pr(theta <= 0.85 | X) <= 0.1, on all 105 settings: serious-error FDR (theta <= 0.85) significantly above 0.1 in 5 settings (all overlapping G, max 0.13), versus 10 settings (max 0.20) for the sharp rule; average power for theta > 0.9 was 0.52 versus 0.37. On tau-bench held-out tries, its Sonnet retail calls succeeded 0.886 (SE 0.017) of the time: above 0.85, not above 0.9.
+- Likelihood-ratio (Wilks) confidence set instead of the Clopper-Pearson box: covered the lfdr at every count in simulation (two misses of < 1e-5, grid precision), about 9% narrower; power at k = 30, tau = 0.9 rose from 0.15 to 0.41 with FDR <= 0.002. Still no calls at k <= 10 or on tau-bench.
+- Correlated tries: beta-binomial within a task. rho is not identified from counts (de Finetti), so it is a sensitivity parameter, like the empirical null. With the true rho, NPMLE FDR <= 0.16; with a wrong rho, 0.25-0.37. On tau-bench, rho = 0.2 drops NPMLE's 41 calls at 0.9 to 0.
+- I did not do adaptive designs or other benchmarks; tau-bench publishes per-trial outcomes for only these two models.
 
 ## Other likely questions
 
@@ -109,6 +108,7 @@
 - Spending less on the box helps: alpha = q/4 raised power from 0.04 to 0.19 (k = 30, tau = 0.9, separated G), FDR still <= 0.002. alpha = 3q/4 gave no calls.
 
 **What happens when tries are correlated?**
+- Short answer: rho is not identified from the counts (Sonnet retail log-likelihood -223.9 at rho = 0 vs -224.2 at 0.3), so modelling it only helps if you know it. Details below.
 - Within-task correlation 0.3 makes counts overdispersed. At k = 30 it broke every rule: NPMLE 0.47, BH 0.27, BY 0.11, box-robust 0.11–0.32, and even the oracle lfdr (which assumes binomial) 0.36.
 - Guarantees are only as good as the binomial assumption, just as BH on z-values is only as good as the theoretical null (week 5).
 
