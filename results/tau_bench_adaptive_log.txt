@@ -1,0 +1,84 @@
+sonnet-35-new-airline done
+sonnet-35-new-retail done
+                  data               quantity estimate  boot_se  boot_lo
+ sonnet-35-new-airline      uniform.mse_npmle 3.63e-02  0.00584  0.02961
+ sonnet-35-new-airline  uniform.mse_betabinom 3.24e-02  0.00405  0.02546
+ sonnet-35-new-airline        uniform.mse_raw 4.43e-02  0.00667  0.02987
+ sonnet-35-new-airline        uniform.sharp_n 0.00e+00  1.17683  0.00000
+ sonnet-35-new-airline     uniform.sharp_succ 0.00e+00  4.10852  0.00000
+ sonnet-35-new-airline       uniform.margin_n 0.00e+00  1.41614  0.00000
+ sonnet-35-new-airline    uniform.margin_succ 0.00e+00  5.00439  0.00000
+ sonnet-35-new-airline     adaptive.mse_npmle 3.90e-02  0.00657  0.02780
+ sonnet-35-new-airline adaptive.mse_betabinom 3.37e-02  0.00492  0.02420
+ sonnet-35-new-airline       adaptive.mse_raw 4.81e-02  0.00758  0.03149
+ sonnet-35-new-airline       adaptive.sharp_n 2.00e+00  2.17274  0.65550
+ sonnet-35-new-airline    adaptive.sharp_succ 6.84e+00  8.02878  1.81300
+ sonnet-35-new-airline      adaptive.margin_n 2.36e+00  2.70307  1.00000
+ sonnet-35-new-airline   adaptive.margin_succ 8.00e+00  9.89009  3.01600
+ sonnet-35-new-airline     uniform.sharp_rate      NaN  0.05535  0.69141
+ sonnet-35-new-airline    uniform.margin_rate      NaN  0.05400  0.69871
+ sonnet-35-new-airline    adaptive.sharp_rate 8.55e-01  0.05289  0.68460
+ sonnet-35-new-airline   adaptive.margin_rate 8.47e-01  0.05167  0.69425
+ sonnet-35-new-airline         diff.mse_npmle 2.71e-03  0.00457 -0.00676
+ sonnet-35-new-airline     diff.mse_betabinom 1.31e-03  0.00281 -0.00363
+  sonnet-35-new-retail      uniform.mse_npmle 3.31e-02  0.00324  0.02995
+  sonnet-35-new-retail  uniform.mse_betabinom 3.10e-02  0.00247  0.02708
+  sonnet-35-new-retail        uniform.mse_raw 4.17e-02  0.00389  0.03481
+  sonnet-35-new-retail        uniform.sharp_n 0.00e+00  3.37276  0.00000
+  sonnet-35-new-retail     uniform.sharp_succ 0.00e+00 12.23170  0.00000
+  sonnet-35-new-retail       uniform.margin_n 2.62e+00  5.28274  1.07250
+  sonnet-35-new-retail    uniform.margin_succ 9.16e+00 19.29145  3.49050
+  sonnet-35-new-retail     adaptive.mse_npmle 4.47e-02  0.00370  0.03956
+  sonnet-35-new-retail adaptive.mse_betabinom 3.62e-02  0.00282  0.03201
+  sonnet-35-new-retail       adaptive.mse_raw 5.29e-02  0.00429  0.04495
+  sonnet-35-new-retail       adaptive.sharp_n 2.33e+01  6.88709 12.65950
+  sonnet-35-new-retail    adaptive.sharp_succ 8.41e+01 26.07005 44.81450
+  sonnet-35-new-retail      adaptive.margin_n 3.54e+01  7.59942 21.15350
+  sonnet-35-new-retail   adaptive.margin_succ 1.26e+02 28.08949 73.53000
+  sonnet-35-new-retail     uniform.sharp_rate      NaN  0.02773  0.83431
+  sonnet-35-new-retail    uniform.margin_rate 8.74e-01  0.02497  0.83878
+  sonnet-35-new-retail    adaptive.sharp_rate 9.03e-01  0.01677  0.86067
+  sonnet-35-new-retail   adaptive.margin_rate 8.93e-01  0.01824  0.85414
+  sonnet-35-new-retail         diff.mse_npmle 1.16e-02  0.00284  0.00466
+  sonnet-35-new-retail     diff.mse_betabinom 5.19e-03  0.00159  0.00295
+  boot_hi
+ 5.42e-02
+ 4.07e-02
+ 5.68e-02
+ 3.94e+00
+ 1.39e+01
+ 4.71e+00
+ 1.62e+01
+ 5.49e-02
+ 4.57e-02
+ 6.16e-02
+ 8.75e+00
+ 3.09e+01
+ 1.18e+01
+ 3.98e+01
+ 9.07e-01
+ 8.99e-01
+ 9.19e-01
+ 9.09e-01
+ 1.10e-02
+ 7.03e-03
+ 4.20e-02
+ 3.64e-02
+ 5.00e-02
+ 1.21e+01
+ 4.49e+01
+ 2.04e+01
+ 7.59e+01
+ 5.31e-02
+ 4.27e-02
+ 6.16e-02
+ 3.89e+01
+ 1.43e+02
+ 5.18e+01
+ 1.86e+02
+ 9.41e-01
+ 9.31e-01
+ 9.30e-01
+ 9.26e-01
+ 1.62e-02
+ 8.77e-03

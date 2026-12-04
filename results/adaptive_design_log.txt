@@ -1,0 +1,50 @@
+cell 2 done
+cell 4 done
+cell 1 done
+cell 3 done
+Adaptive-design simulation: 4 of 4 cells x 200 reps in 10.6 min
+            G   question          rule val.adapt_half val.adapt_quarter val.uniform8
+  beta_single estimation     mse_npmle         0.0134            0.0140       0.0112
+     near_tau estimation     mse_npmle         0.0162            0.0165       0.0106
+   overlap_hi estimation     mse_npmle         0.0070            0.0071       0.0062
+ separated_hi estimation     mse_npmle         0.0124            0.0160       0.0120
+  beta_single estimation    mse_oracle         0.0121            0.0130       0.0103
+     near_tau estimation    mse_oracle         0.0151            0.0154       0.0095
+   overlap_hi estimation    mse_oracle         0.0061            0.0063       0.0057
+ separated_hi estimation    mse_oracle         0.0113            0.0148       0.0107
+  beta_single estimation       mse_raw         0.0261            0.0293       0.0165
+     near_tau estimation       mse_raw         0.0251            0.0269       0.0154
+   overlap_hi estimation       mse_raw         0.0226            0.0250       0.0144
+ separated_hi estimation       mse_raw         0.0244            0.0286       0.0176
+  beta_single     margin         npmle     0.094/0.46        0.089/0.31   0.103/0.44
+     near_tau     margin         npmle     0.056/0.66        0.051/0.60   0.057/0.68
+   overlap_hi     margin         npmle     0.108/0.42        0.096/0.32   0.097/0.39
+ separated_hi     margin         npmle     0.021/0.91        0.043/0.86   0.022/0.84
+  beta_single     margin        oracle     0.068/0.48        0.018/0.17   0.000/0.00
+     near_tau     margin        oracle     0.036/0.65        0.053/0.73   0.059/0.86
+   overlap_hi     margin        oracle     0.083/0.40        0.016/0.13   0.000/0.00
+ separated_hi     margin        oracle     0.020/0.95        0.046/0.94   0.012/0.83
+  beta_single     margin     robust_lr     0.000/0.00        0.000/0.00   0.000/0.00
+     near_tau     margin     robust_lr     0.000/0.00        0.000/0.00   0.000/0.00
+   overlap_hi     margin     robust_lr     0.000/0.00        0.000/0.00   0.000/0.00
+ separated_hi     margin     robust_lr     0.000/0.00        0.000/0.02   0.000/0.00
+  beta_single      sharp     betabinom     0.000/0.00        0.048/0.14   0.000/0.00
+     near_tau      sharp     betabinom     0.022/0.01        0.213/0.07   0.000/0.00
+   overlap_hi      sharp     betabinom     0.000/0.00        0.021/0.04   0.000/0.00
+ separated_hi      sharp     betabinom     0.004/0.64        0.001/0.27   0.000/0.00
+  beta_single      sharp binom_test_BH     0.000/0.00        0.000/0.00   0.000/0.00
+     near_tau      sharp binom_test_BH     0.000/0.00        0.000/0.00   0.000/0.00
+   overlap_hi      sharp binom_test_BH     0.000/0.00        0.000/0.00   0.000/0.00
+ separated_hi      sharp binom_test_BH     0.000/0.00        0.000/0.00   0.000/0.00
+  beta_single      sharp         npmle     0.121/0.29        0.109/0.17   0.097/0.24
+     near_tau      sharp         npmle     0.149/0.21        0.205/0.23   0.143/0.23
+   overlap_hi      sharp         npmle     0.118/0.22        0.102/0.13   0.090/0.19
+ separated_hi      sharp         npmle     0.022/0.90        0.042/0.80   0.019/0.71
+  beta_single      sharp        oracle     0.000/0.00        0.065/0.17   0.000/0.00
+     near_tau      sharp        oracle     0.000/0.00        0.000/0.00   0.000/0.00
+   overlap_hi      sharp        oracle     0.000/0.00        0.000/0.00   0.000/0.00
+ separated_hi      sharp        oracle     0.024/0.95        0.050/0.94   0.015/0.83
+  beta_single      sharp     robust_lr     0.000/0.00        0.000/0.00   0.000/0.00
+     near_tau      sharp     robust_lr     0.000/0.00        0.000/0.00   0.000/0.00
+   overlap_hi      sharp     robust_lr     0.000/0.00        0.000/0.00   0.000/0.00
+ separated_hi      sharp     robust_lr     0.000/0.00        0.000/0.00   0.000/0.00

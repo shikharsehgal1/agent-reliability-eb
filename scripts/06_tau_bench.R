@@ -1,7 +1,6 @@
-# Secondary, illustrative analysis of public repeated-run agent data:
-# tau-bench historical trajectories (Yao et al., 2024), MIT license,
-# github.com/sierra-research/tau-bench at commit 59a200c6d575d595120f1cb70fea53cef0632f6b.
-# Files are downloaded by scripts/fetch_tau_bench.sh into data/raw/tau_bench/.
+# Testing analysis of public repeated-run agent data: tau-bench (Yao et al., 2024) and
+# tau^2-bench (Barres et al., 2025), both MIT license, at pinned commits (see
+# scripts/fetch_tau_bench.sh and R/tau_data.R).
 #
 # Each record has task_id, trial, and reward in {0, 1}. Trials are separate episodes
 # (run.py loops over trials, each a pass over all tasks). Whether trials are
@@ -10,26 +9,19 @@
 # The tasks are a fixed benchmark, not a random sample from a population; the
 # exchangeable model theta_i ~ G is a working assumption.
 source("R/load.R")
-dir <- "data/raw/tau_bench"
-files <- list.files(dir, pattern = "json$", full.names = TRUE)
-if (!length(files)) stop("No tau-bench files; run scripts/fetch_tau_bench.sh first.")
+ds <- tau_datasets()
+if (!nrow(ds)) stop("No tau-bench files; run scripts/fetch_tau_bench.sh first.")
 grid <- make_grid(M = 401)
 q <- main_q
 
 rows <- list(); batch <- list(); bounds <- list(); counts <- list()
-for (f in files) {
-  d <- jsonlite::fromJSON(f, simplifyVector = FALSE)
-  runs <- data.frame(task = vapply(d, function(r) r$task_id, 0),
-                     trial = vapply(d, function(r) r$trial, 0),
-                     reward = vapply(d, function(r) r$reward, 0))
-  stopifnot(all(runs$reward %in% c(0, 1)), !anyDuplicated(runs[, c("task", "trial")]))
-  name <- sub("\\.json$", "", basename(f))
-  per_task <- aggregate(reward ~ task, runs, function(v) c(x = sum(v), k = length(v)))
-  x <- per_task$reward[, "x"]; k <- per_task$reward[, "k"]
+for (i in seq_len(nrow(ds))) {
+  Y <- read_runs(ds$path[i]); name <- ds$name[i]
+  x <- rowSums(Y); k <- rep(ncol(Y), nrow(Y))
   counts[[name]] <- data.frame(data = name, x = 0:max(k), n_tasks = tabulate(x + 1, max(k) + 1))
 
   # Trial-batch check: is the success rate the same in every trial pass?
-  tab <- table(runs$trial, runs$reward)
+  tab <- cbind("0" = colSums(1 - Y), "1" = colSums(Y))
   ct <- suppressWarnings(chisq.test(tab))
   batch[[name]] <- data.frame(data = name, trials = nrow(tab),
                               min_trial_rate = min(prop.table(tab, 1)[, "1"]),

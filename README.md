@@ -1,7 +1,8 @@
 # Empirical-Bayes reliability testing for stochastic AI-agent tasks
 
 STAT 27855 course project (empirical Bayes, local false discovery rates, multiple
-testing). Written in R. Simulation first; one illustrative public dataset.
+testing). Written in R. Simulation study plus 16 public model-by-domain datasets
+(tau-bench and tau^2-bench; 6 models, 1,442 task-model pairs).
 
 ## Research question
 
@@ -90,7 +91,7 @@ Requires R >= 4.3 (developed on R 4.5.2, macOS). From this directory:
 
 ```sh
 Rscript scripts/install_deps.R   # lpSolve, testthat (+ ggplot2 if missing) into ./.Rlib
-sh scripts/fetch_tau_bench.sh    # optional: public tau-bench data, pinned commit
+sh scripts/fetch_tau_bench.sh    # optional: public tau-bench and tau^2-bench data, pinned commits
 Rscript scripts/run_all.R        # tests, examples, simulation, sensitivity, figures
 ```
 
@@ -109,9 +110,25 @@ conservative NPMLE on the full 105-cell design), `12_lr_dependence_sim.R`
 `13_margin_rule_sim.R` (margin rule Pr(theta <= 0.85 | X) <= q on the 105-cell design;
 ~90 min) and `14_tau_bench_followups.R` (tau-bench calls at 0.9 and 0.85, held-out
 check of margin calls, sensitivity to the run correlation rho). `run_all.R` runs them
-when `FOLLOWUPS=1`. Set
+when `FOLLOWUPS=1`, together with `15_adaptive_design_sim.R` (two-stage adaptive
+allocation of runs; ~11 min), `16_tau_bench_adaptive.R` (adaptive allocation on Sonnet's
+8 runs, with a task bootstrap), `17_calibrated_sim.R` (simulation whose true G is each of
+three fits to each real dataset) and `18_verify_headline.R` (re-runs the headline and
+flagged simulation cells with fresh seeds and 1000 replicates). Set
 `NREP=20` for a quick pass. Every replicate has its own seed
 (`100000 * scenario_id + replicate`), so results do not depend on parallel scheduling.
+
+**macOS note.** `run_all.R` sets `VECLIB_MAXIMUM_THREADS=1` (and the OpenMP/OpenBLAS
+equivalents). With multithreaded vecLib, nine parallel workers oversubscribe the CPU
+about tenfold. Scripts whose parent process has already used BLAS use socket clusters,
+because forking after BLAS use can segfault on macOS.
+
+**Data.** `R/tau_data.R` lists the datasets and reads both file formats. tau-bench:
+GPT-4o (k = 4) and Claude 3.5 Sonnet (k = 8), 50 airline + 115 retail tasks, commit
+`59a200c`. tau^2-bench (Barres et al. 2025): the paper's runs for Claude 3.7 Sonnet,
+GPT-4.1, GPT-4.1-mini and o4-mini, k = 4, on 50 airline, 114 retail and 114 telecom
+tasks, commit `989d328`. These are the June 2025 task sets; the upstream README notes
+that airline and retail tasks were revised later (telecom unchanged).
 
 ## Layout
 
@@ -127,7 +144,8 @@ R/            mixing.R       Beta-mixture G, exact oracle lfdr and marginals
               scenarios.R    the factorial design
               replicate.R    one replicate; aggregation with Monte Carlo SEs
               estimation.R   posterior means / moments (task-level estimation of theta)
-scripts/      01..14, run_all.R, install_deps.R, fetch_tau_bench.sh
+              tau_data.R     list and read the tau-bench / tau^2-bench run files
+scripts/      01..18, run_all.R, install_deps.R, fetch_tau_bench.sh
 tests/        testthat suite (formulas, normalisation, NPMLE, LP bounds, reproducibility)
 results/      tables/*.csv, figures/*.png, summary.md (all generated)
 report/       final_report.tex / .pdf (final course report; build with `tectonic`)
@@ -151,10 +169,12 @@ any call at q = 0.10 in the small-k cells.
 
 ## Findings (summary; details and caveats in `report/final_report.pdf`)
 
-* **Estimation works.** On tau-bench, judged on held-out runs (fit on half of each
-  task's runs, score on the other half), Beta-binomial EB had 20-36% lower mean
-  squared error than the raw success rate in all four model x domain datasets
-  (each > 2 SE). NPMLE EB matched it for GPT-4o but not on Sonnet airline (50 tasks).
+* **Estimation works.** Judged on held-out runs (fit on half of each task's runs,
+  score on the other half), Beta-binomial EB had 17-40% lower mean squared error than
+  the raw success rate in all 16 model x domain datasets, each 95% task-bootstrap
+  interval (refitting G in every resample) excluding zero. NPMLE EB did as well in 14;
+  not on Claude 3.5 Sonnet. A fixed Beta(1,1) prior without borrowing was better in
+  only 3. See `results/tables/tau_bench_heldout_mse.csv`.
   In simulation (J = 165), NPMLE was within 1-23% of the oracle posterior mean's MSE
   in all 28 cells; the raw rate was 1.1-9.2x the oracle.
 * **Posterior means are identified; lfdr at a sharp threshold is not.** Over all G with
@@ -198,6 +218,19 @@ any call at q = 0.10 in the small-k cells.
   NPMLE call at 0.9. See `results/tables/lr_dependence_sim.csv`,
   `margin_rule_sim.csv`, `tau_bench_rho_sensitivity.csv`.
 
+* **Adaptive designs** (`15_adaptive_design_sim.R`, `16_tau_bench_adaptive.R`). Four
+  runs per task, then extra runs for the tasks with the most uncertain status. The
+  allocation is ignorable for the likelihood (NPMLE and posterior remain valid); A4
+  fails, so the guaranteed rule builds its LR set from stage-1 counts only. In
+  simulation (same budget as 8 runs per task) NPMLE power rose from 0.71 to 0.90 for
+  separated G with FDR <= 0.024, but there was no help when G has mass near tau, and the
+  MSE for theta rose 3-53%. On Sonnet retail the adaptive design made 23 calls at 0.9 per
+  split (uniform: 0) with held-out success 0.903 (bootstrap 95% interval 0.861-0.930),
+  and held-out MSE rose by 0.012.
+* On tau^2-bench, NPMLE calls 18, 20 and 84 tasks at 0.9 in three datasets; no other
+  method calls any. An assumed run correlation rho = 0.1 removes all 84 GPT-4.1 retail
+  calls.
+
 Every table, with Monte Carlo SEs, is in `results/summary.md`.
 
 ## Figures (`results/figures/`)
@@ -211,7 +244,7 @@ Every table, with Monte Carlo SEs, is in `results/summary.md`.
 8. `fig8_selection_curves.png`: Pr(called reliable) as a function of a fixed task's theta.
 9. `fig9_tau_bench_shrinkage.png`: EB estimates vs raw success rate on tau-bench.
 10. `fig10_tau_bench_fitted_G.png`: fitted G (NPMLE atoms, Beta density) per dataset.
-11. `fig11_tau_bench_heldout_mse.png`: held-out MSE of each estimator.
+11. `fig11_tau_bench_heldout_mse.png`: held-out MSE relative to the raw rate, 16 datasets, bootstrap intervals.
 12. `fig12_estimation_mse.png`: simulated MSE relative to the oracle posterior mean.
 13. `fig13_identification_postmean_vs_lfdr.png`: identified-set width, posterior mean vs lfdr.
 14. `fig14_margin_identification.png`: identified-set width for sharp, margin, shortfall and mean questions.
@@ -238,4 +271,4 @@ Those components are not presented as new here. No code was copied from it.
 
 ## License
 
-MIT. The tau-bench data (downloaded, not redistributed here) are MIT-licensed by Sierra.
+MIT. The tau-bench and tau^2-bench data (downloaded, not redistributed here) are MIT-licensed by Sierra.

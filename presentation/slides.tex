@@ -38,8 +38,9 @@ From a few tries per task, can we (1) estimate each task's success probability, 
 \end{frame}
 
 \begin{frame}{Data and model}
-\textbf{Data:} $\tau$-bench (Sierra, public). 165 tasks: 50 airline + 115 retail.\\
-GPT-4o: $k=4$ tries per task. Claude 3.5 Sonnet: $k=8$. Every try is pass/fail.
+\textbf{Data:} public per-try results, 16 model-by-domain datasets, 1{,}442 task-model pairs.\\
+$\tau$-bench: GPT-4o ($k=4$), Claude 3.5 Sonnet ($k=8$); 50 airline + 115 retail tasks.\\
+$\tau^2$-bench: Claude 3.7 Sonnet, GPT-4.1, GPT-4.1-mini, o4-mini ($k=4$); airline, retail, telecom.
 \vspace{6pt}
 
 \textbf{Unit $i$} = one task (for one model). \quad $X_i$ = number of successes in $k_i$ tries.
@@ -86,12 +87,13 @@ GPT-4o: $k=4$ tries per task. Claude 3.5 Sonnet: $k=8$. Every try is pass/fail.
 \begin{itemize}
 \item No ground truth, so: fit on half the tries, score on the other half.
 \item The held-out error, corrected for held-out noise, is an \textbf{unbiased estimate of MSE}.
-\item Beta-binomial EB: \textbf{20--36\% lower error} than the raw rate in all 4 datasets (each $>2$ SE).
-\item NPMLE: as good for GPT-4o, no gain on Sonnet airline (only 50 tasks).
+\item Beta-binomial EB: \textbf{17--40\% lower error} than the raw rate in \textbf{all 16} datasets; every 95\% interval excludes 0.
+\item NPMLE: same in 14 of 16. Fixed Beta(1,1) prior (no borrowing): better in only 3.
+\item Intervals: task bootstrap that \textbf{refits $G$} in every resample.
 \end{itemize}
 \end{column}
 \end{columns}
-\note{1.5 min. Dots: estimated MSE for theta. Bars: plus or minus 2 standard errors across tasks. Lower is better. The correction subtracts y(1-y)/(m-1), the unbiased estimate of the noise in the held-out fraction.}
+\note{1.5 min. Dots: held-out MSE relative to the raw rate; left of 1 is better. Bars: 95\% bootstrap intervals that resample tasks and refit G each time, since all tasks share one fitted G. The correction subtracts y(1-y)/(m-1), the unbiased estimate of the noise in the held-out fraction.}
 \end{frame}
 
 \begin{frame}{Finding 2: ``is it above 90\%?'' is not identified with few tries}
@@ -173,13 +175,31 @@ Tries of a task correlated ($\rho$) $\Rightarrow$ counts are beta-binomial, not 
 \note{1 min. The point: the data cannot tell us rho, and the answers depend on it. Any reliability claim is conditional on independent tries.}
 \end{frame}
 
+\begin{frame}{Finding 6: spend extra tries where the answer is uncertain?}
+\small
+Same budget (8 tries per task on average). Stage 1: 4 tries each. Stage 2: more tries for the tasks with the most uncertain status ($p(1-p)$, $p = \Pr(\theta > 0.9 \mid X)$).
+\begin{itemize}
+\item The allocation depends only on observed data $\Rightarrow$ \textbf{ignorable}: the NPMLE and the posterior stay valid with unequal $k_i$.
+\item But ``tries unrelated to $\theta_i$'' fails, so the guaranteed rule must use \textbf{stage-1 counts only}.
+\item \textbf{Simulation} (200 tasks, 200 reps; 8 more tries for half the tasks):
+\begin{itemize}\small
+\item separated $G$: power oracle .83 $\to$ \textbf{.95}, NPMLE .71 $\to$ \textbf{.90}, FDR stays $\le .03$
+\item mass near 0.9: NPMLE FDR still .15; MSE for $\theta$ \textbf{rises} 3--53\% (testing design $\ne$ estimation design)
+\item guaranteed rule from stage-1 counts: no calls
+\end{itemize}
+\item \textbf{$\tau$-bench} (Sonnet, 3 tries per task): retail calls at 0.9: 0 $\to$ \textbf{23} per split, held-out success \textbf{0.90} (95\% bootstrap interval .86--.93); MSE for $\theta$ +0.012
+\end{itemize}
+\note{1 min. Adaptive allocation helps the decision when G is well separated, but it does not fix the identification problem near 0.9, and it makes estimation of theta slightly worse because the extra tries go to tasks near 0.9 instead of tasks whose rates are most uncertain.}
+\end{frame}
+
 \begin{frame}{Conclusions}
 \begin{itemize}
-\item \textbf{Use EB to estimate each task's success probability.} Beta-binomial EB beat raw rates on all 4 datasets, and posterior means are identified.
+\item \textbf{Use EB to estimate each task's success probability.} Beta-binomial EB beat raw rates on all 16 datasets from 6 models, and posterior means are identified.
 \item \textbf{Do not certify individual tasks as ``$\ge$90\% reliable'' from $<$20 tries.} The answer depends on what the data cannot pin down; plug-in calls are overconfident, and guaranteed methods abstain.
 \item \textbf{Ask about a margin}: ``not far below 0.9'' is identified; ``above exactly 0.9'' is not. The margin rule makes more correct calls with fewer failures, and its $\tau$-bench calls held up on held-out tries.
-\item \textbf{Independence of tries is the binding assumption}: its strength $\rho$ is not identified, and $\rho = 0.2$ removes every $\tau$-bench call at 0.9.
-\item \textbf{Limitations:} only 2 models with 4 and 8 tries.
+\item \textbf{Independence of tries is the binding assumption}: its strength $\rho$ is not identified, and $\rho = 0.2$ removes 135 of the 173 real-data calls at 0.9.
+\item \textbf{Adaptive tries} raise power where $G$ is separated, but do not fix identification and make estimation worse.
+\item \textbf{Limitations:} LR-set coverage is asymptotic; $\tau^2$-bench has $k=4$ (calls not checkable on held-out tries); all assumes nearly independent tries.
 \end{itemize}
 \vfill
 \centering\small Code, tests, figures: \texttt{github.com/shikharsehgal1/agent-reliability-eb}

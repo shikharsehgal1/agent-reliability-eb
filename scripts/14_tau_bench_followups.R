@@ -10,25 +10,18 @@
 #     assumed rho and report how the estimate and lfdr of an all-success task, and the
 #     number of calls, change.
 source("R/load.R")
-dir <- "data/raw/tau_bench"
-files <- list.files(dir, pattern = "json$", full.names = TRUE)
-if (!length(files)) stop("No tau-bench files; run scripts/fetch_tau_bench.sh first.")
+ds <- tau_datasets()
+if (!nrow(ds)) stop("No tau-bench files; run scripts/fetch_tau_bench.sh first.")
 grid <- make_grid(M = 401, taus = c(0.8, 0.85, 0.9, 0.95))
 q <- main_q; tau <- 0.9; tau_m <- 0.85
 rhos <- c(0, 0.05, 0.1, 0.2, 0.3)
-read_runs <- function(f) {
-  d <- jsonlite::fromJSON(f, simplifyVector = FALSE)
-  runs <- data.frame(task = vapply(d, function(r) r$task_id, 0), trial = vapply(d, function(r) r$trial, 0),
-                     reward = vapply(d, function(r) r$reward, 0))
-  unclass(xtabs(reward ~ task + trial, runs))
-}
 ratio_se <- function(a, n, cluster) {
   A <- tapply(a, cluster, sum); N <- tapply(n, cluster, sum); r <- sum(A) / sum(N); T <- length(A)
   c(r, if (T > 1) sqrt(T / (T - 1) * sum((A - r * N)^2)) / sum(N) else NA_real_)
 }
 callA <- list(); callB <- list(); sens <- list()
-for (f in files) {
-  name <- sub("\\.json$", "", basename(f)); Y <- read_runs(f); J <- nrow(Y); k <- ncol(Y)
+for (i in seq_len(nrow(ds))) {
+  name <- ds$name[i]; Y <- read_runs(ds$path[i]); J <- nrow(Y); k <- ncol(Y)
   x <- rowSums(Y); kk <- rep(k, J)
   # ---- (A) full-data calls ----------------------------------------------------------
   fit <- fit_npmle(x, kk, grid = grid); bb <- fit_betabinom(x, kk)

@@ -12,8 +12,8 @@
 - Colours: raw rate, unpooled Beta(1,1), Beta-binomial EB, NPMLE EB.
 
 **Held-out plot (fig 11)**
-- Dots: estimated mean squared error (MSE) for theta, when fitting on half the tries.
-- Bars: plus or minus 2 SE across tasks. Lower is better.
+- Dots: held-out MSE for theta relative to the raw rate, when fitting on half the tries. Left of 1 is better. 16 rows = 16 model-by-domain datasets.
+- Bars: 95% task-bootstrap intervals. Each resample redraws tasks and refits G, so the intervals include the uncertainty from the shared fitted G.
 - "Fit on half": the methods see k/2 tries, and we score against the other k/2.
 
 **Identification plot (fig 13)**
@@ -44,7 +44,7 @@
 - The weakest assumption is independent tries. Correlated tries make counts overdispersed, like a wrong theoretical null (week 5). In simulation, a correlation of 0.3 raised FDR to 0.26–0.42.
 
 **(iii) What do the numbers in the table show?**
-- Held-out table: Beta-binomial EB's MSE is 20–36% lower than the raw rate in every dataset. Each difference is more than 2 SE.
+- Held-out plot: Beta-binomial EB's MSE is 17–40% lower than the raw rate in all 16 datasets; every 95% task-bootstrap interval (refitting G) excludes 0.
 - So shrinkage gives better task-level estimates.
 - FDR table: the NPMLE plug-in matches the oracle when reliable tasks are far from 0.9. When G has mass near 0.9, it makes calls the oracle would not, with FDR up to 0.19 against a 0.10 target.
 - So plug-in reliability calls are not trustworthy at small k.
@@ -52,14 +52,18 @@
 **(iv) Why not a simpler method from lecture?**
 - The exact one-sided binomial test with BH is that method. It cannot call anything until k ≥ 22, because even a perfect record has p-value 0.9^k > 0.1.
 - The raw rate is simpler but has higher error (held-out table).
-- A fixed Beta(1,1) prior does not borrow across tasks, and it was worse than Beta-binomial EB on 3 of 4 datasets.
+- A fixed Beta(1,1) prior does not borrow across tasks, and on held-out tries it beat the raw rate in only 3 of 16 datasets, while Beta-binomial EB beat it in all 16.
 - F-modeling (a Robbins / Tweedie-style formula) would need the count distribution with k+1 tries, which we never observe. So we have to model G.
 
 **(v) What did the follow-ups show?** (all were run; none is left as future work)
 - Margin rule, call if Pr(theta <= 0.85 | X) <= 0.1, on all 105 settings: serious-error FDR (theta <= 0.85) significantly above 0.1 in 5 settings (all overlapping G, max 0.13), versus 10 settings (max 0.20) for the sharp rule; average power for theta > 0.9 was 0.52 versus 0.37. On tau-bench held-out tries, its Sonnet retail calls succeeded 0.886 (SE 0.017) of the time: above 0.85, not above 0.9.
 - Likelihood-ratio (Wilks) confidence set instead of the Clopper-Pearson box: covered the lfdr at every count in simulation (two misses of < 1e-5, grid precision), about 9% narrower; power at k = 30, tau = 0.9 rose from 0.15 to 0.41 with FDR <= 0.002. Still no calls at k <= 10 or on tau-bench.
 - Correlated tries: beta-binomial within a task. rho is not identified from counts (de Finetti), so it is a sensitivity parameter, like the empirical null. With the true rho, NPMLE FDR <= 0.16; with a wrong rho, 0.25-0.37. On tau-bench, rho = 0.2 drops NPMLE's 41 calls at 0.9 to 0.
-- I did not do adaptive designs or other benchmarks; tau-bench publishes per-trial outcomes for only these two models.
+- Calibrated simulation (truths = Beta fit, NPMLE, ASH-penalised NPMLE of each real dataset; they fit equally well): Beta-binomial never worse than the raw rate; NPMLE sharp rule above q in 6 of 48 truths, margin rule in 4, oracle never.
+- Re-run of 18 headline/flagged cells with fresh seeds and 1000 replicates: 3 of 59 comparisons differ by > 2 SE; all 15 flagged cells still above q.
+- More models: tau^2-bench publishes per-try outcomes for Claude 3.7 Sonnet, GPT-4.1, GPT-4.1-mini and o4-mini on airline, retail and telecom (k = 4). With tau-bench that is 16 datasets from 6 models. Beta-binomial EB beat the raw rate on held-out tries in all 16 (17-40% lower MSE); NPMLE in 14.
+- Shared fitted G: standard errors now come from a task bootstrap that refits G in every resample (500 resamples). The SE of an EB method's own MSE grew by up to 2.8x, but the SE of its difference from the raw rate barely changed, so no conclusion moved.
+- Adaptive designs: 4 tries each, then extra tries for the tasks whose status is most uncertain. The allocation depends only on observed data, so it is ignorable for the likelihood: NPMLE and posterior stay valid. "Tries unrelated to theta" fails, so the guaranteed rule uses stage-1 counts only. Simulation: power up (separated G: NPMLE .71 -> .90) with no FDR cost, but no help near 0.9, and MSE for theta rises 3-53%. On Sonnet retail (3 tries per task budget): 23 calls per split instead of 0, held-out success 0.903 (95% bootstrap interval .861-.930); MSE +0.012.
 
 ## Other likely questions
 
