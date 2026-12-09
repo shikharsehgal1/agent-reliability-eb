@@ -1,0 +1,128 @@
+\documentclass[11pt]{article}
+\usepackage[margin=0.8in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\pagestyle{plain}
+
+% One page per slide: the slide from slides_revised.pdf, then what to say.
+\newcommand{\slide}[3]{%
+  \clearpage
+  {\large\bfseries Slide #1 \hfill \normalfont\small\color{gray} about #2}\par
+  \fbox{\includegraphics[width=0.97\linewidth,page=#1]{slides_revised.pdf}}\par
+  \medskip
+  {\bfseries Speaker notes}\par
+  #3}
+
+\begin{document}
+
+\begin{center}
+{\Large\bfseries Presentation with speaker notes}\\[4pt]
+STAT 27855 final presentation, Shikhar Sehgal\\[2pt]
+\small 10 minutes, 12 slides. Times are a guide; the notes are a script to speak from, not to read word for word.
+\end{center}
+
+\textbf{The whole talk in one sentence:} empirical Bayes reliably improves estimates of how good an agent is at each task, but with only a few runs per task it cannot reliably say which tasks are above 90\%, so ask about a margin instead.
+
+\textbf{Running order:} problem (slide 2), data and model (3), method (4), six findings (5--11), summary (12).
+
+\slide{1}{15 seconds}{%
+Hi, I'm Shikhar. My project asks a practical question about AI agents: if an agent attempts a set of tasks a few times each, can we say which individual tasks it will get right with high probability? I use the empirical Bayes tools from this course to answer it.}
+
+\slide{2}{1 minute}{%
+Here is the set-up. AI agents are tested on benchmarks: a list of tasks such as ``make the right changes to an existing flight booking.'' The agent is random, so the same task can succeed on one run and fail on the next.
+
+Benchmarks report one number, the overall success rate. But if I want to use the agent in production, that number is not enough. An agent that succeeds 70\% of the time overall might be nearly perfect on some tasks and useless on others, and I want to know which.
+
+The difficulty is that each task is only run 4 or 8 times. With 8 runs, a single run moves the task's success rate by 12.5 percentage points, so the raw rate for any one task is very noisy.
+
+So the question has two parts: estimate each task's probability of success, and identify the tasks whose probability of success is above 0.9.}
+
+\slide{3}{1 minute}{%
+The data are public, run-by-run results from two agent benchmarks, $\tau$-bench and $\tau^2$-bench. Each dataset is one model on one domain (flight, shop or telecom customer service), giving 16 datasets, 6 models and 1,442 task--model pairs. Each task was run 4 or 8 times.
+
+The model: task $i$ has a true success probability $\theta_i$. Running it $k_i$ times gives $X_i$ successes, a binomial count. Across tasks, the $\theta_i$ follow some distribution $G$: some tasks are easy, some hard. ``Reliable'' means $\theta_i > 0.9$, so for each task I test the null hypothesis $\theta_i \le 0.9$.
+
+This is the same structure as Week 4: each unit has a true value, $\theta_i$ playing the role of $\mu$, and a noisy measurement of it. The number of runs plays the role of precision, $1/s_i^2$, because the noise in the raw rate shrinks like one over the square root of $k$.
+
+The assumptions: runs of a task are independent, tasks are independent, and the number of runs is unrelated to how good the task is. The first of these turns out to matter most (slide 10).}
+
+\slide{4}{1 minute 15 seconds}{%
+The method is empirical Bayes: borrow strength across tasks. If most tasks are around 60\%, a task that went 4 for 4 is probably good, but probably not perfect.
+
+Step 1: estimate $G$ from all the tasks' counts together. Two ways: assume $G$ is a Beta distribution and fit its two parameters by maximum likelihood; or let $G$ take any shape and fit it by the nonparametric MLE (Kiefer--Wolfowitz). That is like ASH from Week 4, without requiring $G$ to be unimodal.
+
+Step 2: estimate each task's $\theta_i$ by its posterior mean. This shrinks the noisy raw rate toward the overall average.
+
+Step 3: compute the local false discovery rate, the posterior probability that the task is really at or below 0.9, and call the task reliable if it is at most 0.1. By the Week 2 cost argument, that cutoff means a false ``reliable'' call costs 9 times as much as missing a reliable task.
+
+I compare against the raw rate, a Beta(1,1) prior that does not borrow across tasks, the exact binomial test with BH or BY, and a rule with guaranteed error control. The ideas come from Efron's two-groups model and lfdr, ASH, Robbins' empirical Bayes, and confidence sets for empirical Bayes by Ignatiadis and Wager.}
+
+\slide{5}{45 seconds}{%
+First finding: what shrinkage does on real data. The x-axis is a task's raw success rate, $X/k$; the y-axis is the estimate. Each point is one possible count, and its size is how many tasks had that count. The grey diagonal is ``no shrinkage''; the dashed line is 0.9. The colours are the methods: the Beta(1,1) prior, Beta-binomial EB and NPMLE EB.
+
+Every method pulls extreme rates toward the middle. The pull is stronger for GPT-4o, with 4 runs per task, than for Sonnet, with 8: noisier measurements get shrunk more, just as in ASH. A task that went 4 for 4 is no longer estimated at 100\%.}
+
+\slide{6}{1 minute 15 seconds}{%
+Does shrinkage actually make the estimates better? There is no ground truth, so I split each task's runs at random into two halves. I fit everything on one half and check the estimates against the other half. The held-out half is itself noisy, so I subtract that noise, which gives an unbiased estimate of each method's mean squared error.
+
+The plot has one row per dataset. Each dot is a method's error divided by the raw rate's error, so anything left of 1 is better than the raw rate. The bars are 95\% intervals from a bootstrap that resamples tasks and refits $G$ every time, because every task's estimate depends on the same fitted $G$.
+
+Result: with the Beta prior, error was 17 to 40\% lower than the raw rate in all 16 datasets, and every interval excludes zero. The NPMLE did as well in 14 of 16. A Beta(1,1) prior that does not borrow across tasks helped in only 3, so the gain really comes from learning $G$.
+
+So for estimating each task's success probability, empirical Bayes clearly helps.}
+
+\slide{7}{1 minute}{%
+Now the second question: is a task above 0.9? Here there is a basic problem. With only $k$ runs per task, the data can reveal only the first $k$ moments of $G$, a rough outline of it. Many different $G$'s fit the data exactly equally well.
+
+So for a task that succeeded on every run, I computed the answer under every $G$ consistent with the data and measured how much it can vary. Each panel is a different true $G$; the x-axis is the number of runs; the y-axis is the range of possible answers.
+
+The posterior mean, in blue, barely moves: it needs just one moment beyond what the data reveal (Robbins' formula), so it is nearly determined. The lfdr at 0.9 can range from almost 0 to almost 1. It depends on whether $G$'s mass sits just above or just below 0.9, and the data cannot tell those apart.}
+
+\slide{8}{1 minute 15 seconds}{%
+What does that mean in practice? I ran simulations where I know the truth: 200 tasks drawn from a known $G$, then each rule applied. FDR is the fraction of ``reliable'' calls that are wrong; power is the fraction of truly reliable tasks that are found. The oracle is the lfdr rule using the true $G$.
+
+When the reliable tasks are clearly above 0.9, the plug-in NPMLE rule works well: FDR 0.018, close to the oracle. But when many tasks sit near 0.9, the oracle sensibly makes no calls, while the plug-in rule still makes them, and 16 to 19\% are wrong against a target of 10\%. An independent re-run with 1,000 replicates gave 0.134 for the first of those, still above 0.1.
+
+The safe alternatives go to the other extreme: the binomial test with BH can make no calls until there are 22 runs per task, and the guaranteed rule and ASH's cautious prior make no calls either.
+
+On real data the plug-in rule was also overconfident: on Sonnet retail it predicted 76\% of its ``reliable'' tasks would pass all four held-out runs, and only 67\% did.}
+
+\slide{9}{1 minute}{%
+So I changed the question. Instead of asking whether a task is above 0.9, ask whether it is unlikely to be below 0.85. That is a margin: the task must be probably not well below 0.9.
+
+The plot shows, for five different questions about the same task, how much the answer can vary across all $G$'s that fit the data. Red, the sharp 0.9 question, is tall. The margin versions, in orange and pink, are much shorter, and the posterior mean, in blue, is invisible. In one example with 8 runs, the sharp question's answer can range over 0.95, the margin question's over only 0.20. This matches Week 5's reading of the lfdr as the probability that an effect is small, rather than exactly zero.
+
+The margin rule calls a task reliable if the probability it is below 0.85 is at most 0.1. In simulation it made too many wrong calls in 5 of 105 settings, against 10 for the sharp rule, and found more reliable tasks: power 0.52 versus 0.37. On real data its calls succeeded 88.6\% of the time on held-out runs, above 0.85.}
+
+\slide{10}{45 seconds}{%
+The biggest caveat: everything assumes the runs of a task are independent. If they are correlated, with correlation $\rho$, the counts are more spread out than binomial.
+
+The problem is that $\rho$ cannot be estimated from the counts: by de Finetti's theorem, a correlated model is just another binomial mixture, so the data fit equally well with $\rho = 0$. Like the empirical null in Week 5, it has to come from outside the data.
+
+And it matters. In simulation with $\rho = 0.3$, every rule fails, even the guaranteed ones. On real data, moving $\rho$ from 0 to 0.3 barely changes the fit, but the estimate for a task that went 8 for 8 drops from 0.95 to 0.81, and at $\rho = 0.2$ all 41 ``reliable'' calls on Sonnet retail disappear. So any reliability claim is conditional on independent runs.}
+
+\slide{11}{45 seconds}{%
+Last finding: with a fixed budget, could we give extra runs to the tasks whose status is most uncertain? Run every task a few times, then spend the rest of the budget on the borderline tasks.
+
+Choosing based on the data is fine for estimating $G$ and the posteriors. But the number of runs now carries information about the task, so the guaranteed test can only use the first-stage runs.
+
+In simulation, when $G$ is clearly separated from 0.9, power goes up a lot: from 0.71 to 0.90 for the NPMLE, with no extra errors. But when many tasks sit near 0.9 it does not fix the problem, and estimating $\theta$ gets worse, because the extra runs go to borderline tasks instead of where estimation error is largest.
+
+On real Sonnet shop data with 3 runs per task on average, giving every task 3 runs made no calls at 0.9; the adaptive design made 23, and they succeeded 90\% of the time on held-out runs.}
+
+\slide{12}{30 seconds}{%
+To sum up. Empirical Bayes is very useful for estimating each task's probability of success: the Beta prior beat raw rates in all 16 datasets across 6 models, and those estimates are well determined.
+
+But with this few runs, you cannot be confident which tasks are above 0.9. The answer depends on features of $G$ the data cannot see; plug-in rules make too many wrong calls, and safe rules make none.
+
+What you can answer is whether a task is substantially below 0.9, and that margin rule's calls held up on real data.
+
+The most important assumption is independent runs, and its strength cannot be measured: assuming a correlation of just 0.2 removes 135 of the 173 real-data calls. And giving extra runs to uncertain tasks helps only when the answer was not ambiguous to begin with.
+
+Thank you. Code, tests and figures are on GitHub. Happy to take questions.}
+
+\end{document}
