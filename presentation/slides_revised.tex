@@ -61,7 +61,7 @@
 
 \begin{frame}{Data, statistical model}
 \vfill
-\begin{center}\LARGE $\theta_i \overset{\text{iid}}{\sim} G, \qquad X_i \sim \text{Binomial}(k_i, \theta_i)$\end{center}
+\begin{center}\LARGE $\theta_i \overset{\text{iid}}{\sim} G, \qquad X_i \mid \theta_i \sim \text{Binomial}(k_i, \theta_i)$\end{center}
 \vfill
 So $\theta_i$ is $P(\text{task } i \text{ successful})$, and $G$ describes variation of this over all tasks. Interested in identifying tasks where $\theta_i > \tau$, take $\tau = 0.9$.
 \begin{itemize}
@@ -161,7 +161,7 @@ $\tau$-bench held-out: called tasks succeed \textbf{0.886} (SE .017) of the time
 \raggedright
 \begin{itemize}
 \item Tries of a task correlated ($\rho$) $\Rightarrow$ counts are beta-binomial, not binomial.
-\item $\rho$ is not identified from counts: a beta-binomial mixture is a binomial mixture (de Finetti). Like the empirical null (week 5), it must come from outside.
+\item $\rho$ is not identified from counts: with $G$ unrestricted, a beta-binomial mixture is a binomial mixture over a different $G$ (de Finetti). Like the empirical null (week 5), it must come from outside.
 \end{itemize}
 \vfill
 \end{frame}
