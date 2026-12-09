@@ -1,6 +1,12 @@
 # Presentation: timing and Q&A prep
 
-10 minutes, 9 slides. Timing is in the slide notes: about 0.5 + 1.5 + 1 + 1.5 + 1 + 1.5 + 1.5 + 1.5 + 1 minutes.
+10 minutes, 12 slides (`slides_revised.tex`). Rough timing: title 0.25, set-up 1, data and model 1, approach 1.25, findings 1-2 (slides 5-7) 2.5, finding 3 1.25, finding 4 1, finding 5 0.75, finding 6 0.75, summary 0.5 minutes.
+
+Rubric map (3 points each):
+- Problem (slide 2): which tasks will the agent do reliably, from only 4 or 8 tries each? Plain version: an agent that is right 70% of the time overall may be near-perfect on some tasks and useless on others.
+- Approach (slides 3-4): many noisy units with shared structure, so borrow strength (empirical Bayes). Sources are named on slide 4.
+- Findings (slides 5-12): every plot symbol is explained below.
+- Questions: the rest of this file.
 
 ## Every symbol on the plots
 
@@ -21,6 +27,11 @@
 - x-axis: the number of tries k (log scale).
 - y-axis: the maximum minus the minimum of the answer over all G with exactly the same count distribution, for a task with k/k successes.
 - Blue: posterior mean. Orange: lfdr at 0.9.
+
+**Margin plot (fig 14, slide 9)**
+- One panel per simulated true G; x-axis: number of tries k; y-axis: width (max minus min) of the identified set for a task with k/k successes.
+- Colours are five questions about the same task: lfdr at 0.9 (red, the sharp threshold), lfdr at 0.85 and 0.8 (orange, pink: the margin), expected shortfall E[(0.9 − theta)+ | X] (purple), posterior mean (blue).
+- Shortfall and posterior mean are on the theta scale, not the probability scale.
 
 **Simulation table**
 - FDR: the expected fraction of "reliable" calls that are wrong.
@@ -124,3 +135,9 @@
 **What question CAN the data answer?**
 - For G massed near 0.9, k = 8, an 8/8 task: Pr(theta <= 0.90 | X) is identified only to width 0.95; Pr(theta <= 0.85 | X) to 0.20; expected shortfall E[(0.9 − theta)+ | X] to 0.011; posterior mean to 1e-5.
 - About half (median 54%) of the NPMLE's false calls were near misses with theta in (0.85, 0.9].
+
+**Why do adaptive designs not fix the problem?**
+- Extra runs help only where a task's status is uncertain *and* G is separated from 0.9. When G has mass near 0.9, the identification problem is about G, not about any single task, so NPMLE FDR stays about .15.
+- Estimation gets worse (MSE up to 53% higher in simulation, +0.012 on Sonnet retail) because the extra runs go to tasks near 0.9 rather than where estimation error is largest.
+- The data-dependent allocation is ignorable for the likelihood, but it makes k_i informative about theta_i, so the guaranteed rule's confidence set must use stage-1 counts only, and it then makes no calls.
+

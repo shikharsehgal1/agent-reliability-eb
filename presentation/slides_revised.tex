@@ -1,0 +1,193 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usetheme{default}
+\usecolortheme{dove}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+\setbeamerfont{frametitle}{series=\bfseries}
+\usepackage{booktabs,amsmath}
+\graphicspath{{../results/figures/}}
+\newcommand{\lfdr}{\mathrm{lfdr}}
+\newcommand{\E}{\mathbb{E}}
+
+\title{What will an AI agent get right, with high probability?}
+\subtitle{Empirical Bayes from a few repeated runs per task}
+\author{Shikhar Sehgal}
+\institute{STAT 27855 final presentation}
+\date{}
+
+\begin{document}
+
+\begin{frame}
+\titlepage
+\end{frame}
+
+\begin{frame}{Set-up}
+\begin{itemize}
+\item Given a set of benchmark tasks for an AI agent to attempt. For example: make appropriate changes to an existing flight booking.
+\item Outcome will vary from run to run.
+\item So current benchmarks just give an overall rate of success across all tasks.
+\item However, if I want to use the agent ``in production'' on various tasks, I would like to know for which tasks it will be reliable.
+\item Typically there are just 4 or 8 runs of each task. A single run is therefore worth 12.5\% if $k = 8$.
+\end{itemize}
+\vfill
+\begin{block}{Question}
+Given $k$ runs of each task, estimate $P(\text{success})$ for each task. Identify those with $P(\text{success}) > 0.9$.
+\end{block}
+\note{About 1.5 min. Plain version: an agent that works 70\% of the time overall might be nearly perfect on some tasks and useless on others; I want to know which, from only a few tries of each.}
+\end{frame}
+
+\begin{frame}{Data, statistical model}
+Data consists of results of individual runs, for various models over various domains. In total 16 datasets and 1{,}442 (task, model) combinations.\\[2pt]
+For $\tau$-bench: $k = 4$ runs of each task for GPT-4o; $k = 8$ for Claude 3.5 Sonnet. 50 flight and 115 shop tasks. For $\tau^2$-bench: $k = 4$ for each of 4 models. Flight, shop and telecom domains.\\[2pt]
+For a fixed model, let there be $n$ tasks. $X_i$ is the number of successful runs out of $k_i$ for task $i$.
+\[
+\theta_i \overset{\text{iid}}{\sim} G, \qquad X_i \sim \text{Binomial}(k_i, \theta_i).
+\]
+So $\theta_i$ is $P(\text{task } i \text{ successful})$, and $G$ describes variation of this over all tasks. Interested in identifying tasks where $\theta_i > \tau$, take $\tau = 0.9$, that is, test against $H_i: \theta_i \le 0.9$.
+\begin{itemize}
+\item Analogous to set-up in Week 4, with $\theta_i$ playing role of $\mu$ and $k_i$ analogous to $1/s_i^2$ (the standard error of $X_i/k_i$ shrinks like $1/\sqrt{k_i}$).
+\item Also assume runs iid; all tasks iid; $k_i$ not informative about $\theta_i$.
+\end{itemize}
+\note{About 1 min. If asked whether tasks are really random draws: Robbins' compound decision argument (weeks 5--6). With fixed thetas, EB targets the best rule that judges each task by its own count; the ``prior'' is the empirical distribution of the thetas.}
+\end{frame}
+
+\begin{frame}{General idea}
+\begin{itemize}
+\item Estimate $G$ based on the collection of $X_1, \ldots, X_n$: either (i) assume it is Beta$(a, b)$ and find the MLE; or (ii) allow arbitrary $G$, estimate by NPMLE on a discrete grid (Kiefer--Wolfowitz). As for ASH, except no requirement that $G$ be unimodal.
+\item For each $i$, estimate $\theta_i$ by posterior mean. This will be a shrinkage of $X_i/k_i$ towards overall average.
+\item For each $i$ compute $\lfdr_i = P(\theta_i \le 0.9 \mid X_i)$ and declare success if $\lfdr_i$ is less than some cutoff $c$. If $c = 0.1$, then as in Week 2 a false declaration costs 9 times as much as a missed one: I am willing to miss 9 reliable tasks to avoid 1 false declaration.
+\end{itemize}
+Also compare with: $X_i/k_i$; posterior mean with uninformative prior Beta$(1, 1)$; p-value from exact Binomial test with BH or BY; test with guaranteed level.\\[4pt]
+\small Where the ideas come from: lfdr and the two-groups model (Efron, Weeks 1--3); structural model and ASH (Stephens, Week 4); Robbins' empirical Bayes and the empirical null (Week 5); confidence sets for EB (Ignatiadis and Wager).
+\note{About 1.5 min. Why EB suits this problem: many tasks, each measured very noisily, with a common structure across tasks, which is exactly the setting where borrowing strength helps.}
+\end{frame}
+
+\begin{frame}{Finding 1: all raw rates pulled towards centre by EB estimator}
+\centering
+\includegraphics[width=\linewidth]{fig9_tau_bench_shrinkage.png}
+\note{About 45 s. x-axis: raw success rate x/k. y-axis: estimated success probability. Each point is a possible count x out of k; point size = number of tasks with that count. Grey diagonal = raw rate (no shrinkage). Colours: Beta(1,1) prior, Beta-binomial EB, NPMLE EB. Dashed line = 0.9 threshold. With k=4 (GPT-4o) the estimates are pulled in more than with k=8 (Sonnet): noisier measurements are shrunk more, as in ASH.}
+\end{frame}
+
+\begin{frame}{Finding 1: validation on remaining runs}
+\begin{columns}[T]
+\begin{column}{0.58\textwidth}
+\includegraphics[width=\linewidth]{fig11_tau_bench_heldout_mse.png}
+\end{column}
+\begin{column}{0.42\textwidth}\small
+\begin{itemize}
+\item Since no known truth: divide runs for each task at random into 2 sets. Use one set to estimate $G$ and posterior means, assess accuracy using other set.
+\item Subtract out sampling variability due to the test runs to get an unbiased estimate of MSE.
+\item Beta prior: substantially (17 to 40\%) smaller error than $X_i/k_i$, for all 16 datasets. All 95\% CIs exclude 0. (CI by bootstrapping over tasks, re-estimating $G$ each time.)
+\item NPMLE: similar, for 14 out of 16.
+\end{itemize}
+\end{column}
+\end{columns}
+\note{About 1 min. One row per dataset. Dots: held-out MSE divided by the raw rate's; left of the dashed line at 1 is better. Bars: 95\% bootstrap intervals that resample tasks and refit G each time, since all tasks share one fitted G. Colours: Beta(1,1) prior, Beta-binomial EB, NPMLE. The correction subtracts y(1-y)/(m-1), an unbiased estimate of the noise in the held-out fraction y from m runs.}
+\end{frame}
+
+\begin{frame}{Finding 2: can't decide if $P(\text{success})$ exceeds 0.9}
+\begin{columns}[T]
+\begin{column}{0.58\textwidth}
+\includegraphics[width=\linewidth]{fig13_identification_postmean_vs_lfdr.png}
+\end{column}
+\begin{column}{0.42\textwidth}\small
+\begin{itemize}
+\item With only $k$ observations per task, can only learn first $k$ moments of $G$. So there will generally be several $G$ consistent with observed data.
+\item Posterior means of $\theta_i$ are all very similar under these $G$ (blue lines).
+\item To get posterior mean requires the $(k + 1)$st moment of $G$ (Robbins): only one moment beyond what the data give, so it is nearly determined. To get $P(\theta_i < 0.9 \mid X_i)$ need substantial knowledge of proportion of $G$ above versus below 0.9.
+\end{itemize}
+\end{column}
+\end{columns}
+\note{About 1 min. Each panel is one true G. x-axis: number of runs k. y-axis: max minus min of the answer over all G with exactly the same count distribution, for a task that succeeded every time. Blue: posterior mean. Red/orange: lfdr at 0.9. This is the binomial version of week 4's point that two priors can give the same marginal but different P(theta = 0).}
+\end{frame}
+
+\begin{frame}{Finding 3: plug-in ``reliable'' calls are overconfident}
+\small
+Simulation (200 tasks, $\tau = 0.9$, target error 0.1):\\[2pt]
+\begin{tabular}{llcc}
+\toprule
+$G$ & $k$ & Oracle (knows $G$) & NPMLE plug-in \\
+ & & FDR / power & FDR / power\\
+\midrule
+Reliable tasks well separated & 10 & .008 / .79 & .018 / .84\\
+Mass near 0.9 & 10 & 0 / 0 & \textbf{.164}$^*$ / .27\\
+Mass near 0.9 & 30 & 0 / 0 & \textbf{.188} / .34\\
+\bottomrule
+\end{tabular}\\[1pt]
+{\scriptsize $^*$ .134 in an independent re-run with 1,000 replicates; still above 0.1.}
+\begin{itemize}
+\item Exact test + BH: zero calls until $k \ge 22$ (since $0.9^k > 0.1$).
+\item A rule with guaranteed FDR $\le 0.1$: worst FDR 0.004, but no calls at $k \le 10$. A likelihood-ratio confidence set helps only at $k = 30$ (power .41 vs .15).
+\item ASH's conservative prior (week 4) fixes FDR under independence, but makes no $\tau$-bench calls.
+\item $\tau$-bench (Sonnet retail, fit on 4 tries): NPMLE predicted 76\% of its ``reliable'' tasks would pass all 4 held-out tries; 67\% did (SE 5\%).
+\end{itemize}
+\note{About 1.5 min. FDR = average fraction of ``reliable'' calls that are wrong; power = fraction of truly reliable tasks found. Oracle = the lfdr rule if we knew the true G. With mass near 0.9 even the oracle makes no calls, but the plug-in does, and too many of them are wrong.}
+\end{frame}
+
+\begin{frame}{Finding 4: ask a question the data can answer}
+\begin{columns}[T]
+\begin{column}{0.56\textwidth}
+\includegraphics[width=\linewidth]{fig14_margin_identification.png}
+\end{column}
+\begin{column}{0.44\textwidth}\footnotesize
+Mass near 0.9, $k = 8$, task 8/8. Width of the identified set:\\
+$\Pr(\theta \le 0.90 \mid X)$: \textbf{0.95}; \ $\Pr(\theta \le 0.85 \mid X)$: 0.20;\\
+$\E[(0.9 - \theta)_+ \mid X]$: 0.011; \ $\E[\theta \mid X]$: $10^{-5}$.\\[2pt]
+Like week 5: lfdr really means ``effect is small''.\\[4pt]
+\textbf{Margin rule:} call if $\Pr(\theta \le 0.85 \mid X) \le 0.1$.
+\begin{itemize}
+\item 105 settings: excess FDR in 5 (sharp rule: 10); power .52 (.37)
+\item $\tau$-bench held-out: called tasks succeed \textbf{0.886} (SE .017) of the time, $>$ 0.85
+\end{itemize}
+\end{column}
+\end{columns}
+\note{About 1 min. Each bar: max minus min of the answer over all G that give exactly the true count distribution. Colours are the five questions (sharp lfdr at 0.9, margin lfdr at 0.85 and 0.8, expected shortfall below 0.9, posterior mean); panels are the true G; x-axis is the number of runs. Red, the sharp threshold, is tall; blue, the posterior mean, is invisible.}
+\end{frame}
+
+\begin{frame}{Finding 5: correlated tries are the binding assumption}
+\small
+Tries of a task correlated ($\rho$) $\Rightarrow$ counts are beta-binomial, not binomial.
+\begin{itemize}
+\item $\rho$ is \textbf{not identified} from counts: a beta-binomial mixture is a binomial mixture (de Finetti). Like the empirical null (week 5), it must come from outside.
+\item \textbf{Simulation} ($\rho = 0.3$, $k = 30$): binomial NPMLE FDR 0.41--0.47; every rule fails, even guaranteed ones.
+\begin{itemize}\small
+\item NPMLE with the \emph{true} $\rho$: FDR $\le 0.16$; with a wrong $\rho$: 0.25--0.37.
+\end{itemize}
+\item \textbf{$\tau$-bench} (Sonnet retail): log-likelihood $-223.9 \to -224.2$ from $\rho = 0$ to $0.3$, but
+\begin{itemize}\small
+\item posterior mean of an 8/8 task: 0.95 $\to$ 0.81
+\item NPMLE ``$> 0.9$'' calls: 41 $\to$ \textbf{0} at $\rho = 0.2$; margin calls stable until $\rho = 0.3$
+\end{itemize}
+\end{itemize}
+\note{About 1 min. The point: the data cannot tell us rho, and the answers depend on it. Any reliability claim is conditional on independent tries.}
+\end{frame}
+
+\begin{frame}{Finding 6: allowing some tasks to have more runs}
+\small
+Same budget. A few runs for every task, then extra runs for the tasks whose status is most uncertain (largest $p(1 - p)$, $p = P(\theta > 0.9 \mid X)$).
+\begin{itemize}
+\item Allocation depends only on the data, so estimating $G$ and the posteriors is unaffected. But $k_i$ now carries information about $\theta_i$, so guaranteed tests can use only first-stage data.
+\item Simulation ($n = 200$): 4 runs each, then 8 more for the $n/2$ most uncertain tasks.
+\begin{itemize}\small
+\item $G$ well away from 0.9: power .83 $\to$ .95 (oracle), .71 $\to$ .90 (NPMLE); FDR $< .03$.
+\item Much mass near 0.9: NPMLE FDR still about .15; MSE for $\theta$ up to 53\% higher.
+\item Guaranteed test from first-stage data: no successes declared.
+\end{itemize}
+\item $\tau$-bench, Sonnet shop (115 tasks), 3 runs per task on average: uniform 0 calls at 0.9; adaptive (2 each, +2 for the uncertain half) 23 calls, averaged over 50 random splits. Success on remaining runs 0.90 (95\% CI 0.86--0.93); MSE +0.012.
+\end{itemize}
+\note{About 1 min. MSE rises because the extra runs go to tasks near 0.9, not where estimation error is largest. Adaptive allocation helps the decision when G is well separated, but it does not fix the identification problem near 0.9.}
+\end{frame}
+
+\begin{frame}{Summary}
+\begin{itemize}
+\item EB very useful for estimating individual $P(\text{success})$s. Beta prior worked well, much better than raw rates, in all 16 data sets covering 6 models. Estimates of individual $\theta_i$ well determined.
+\item Not possible to be confident which tasks have $P(\text{success})$ above 0.9, with this small number of runs. Very sensitive to unknown features of $G$. Plug-in tests over-identify; conservative test identifies none.
+\item Can confidently answer whether $P(\text{success})$ is ``substantially less'' than 0.9. This leads to more tasks correctly identified, and fewer incorrectly so identified. Declared successes for $\tau$-bench look good on remaining runs.
+\item Most important assumption is probably i.i.d.\ runs. Degree of correlation $\rho$ is completely unknown. Assuming as little as $\rho = 0.2$ eliminates 135 out of 173 tasks declared successful at 0.9.
+\item More runs adaptively allocated improve testing if $G$ is well separated. They do not address identification and can make estimation worse.
+\end{itemize}
+\vfill
+\centering\small Code, tests, figures: \texttt{github.com/shikharsehgal1/agent-reliability-eb}
+\end{frame}
+
+\end{document}
