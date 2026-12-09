@@ -22,7 +22,7 @@
 \begin{center}
 {\Large\bfseries Presentation with speaker notes}\\[4pt]
 STAT 27855 final presentation, Shikhar Sehgal\\[2pt]
-\small 10 minutes, 12 slides. Times are a guide; the notes are a script to speak from, not to read word for word.
+\small 10 minutes, 12 slides plus a references slide. Times are a guide; the notes are a script to speak from, not to read word for word.
 \end{center}
 
 \textbf{The whole talk in one sentence:} empirical Bayes reliably improves estimates of how good an agent is at each task, but with only a few runs per task it cannot reliably say which tasks are above 90\%, so ask about a margin instead.
@@ -71,12 +71,12 @@ Does shrinkage actually make the estimates better? There is no ground truth, so 
 
 The plot has one row per dataset. Each dot is a method's error divided by the raw rate's error, so anything left of the vertical line at 1 is better than the raw rate. Green is the Beta(1,1) prior with no borrowing, orange is Beta-binomial EB, blue is NPMLE EB. The bars are 95\% intervals from a bootstrap that resamples tasks and refits $G$ every time, because every task's estimate depends on the same fitted $G$.
 
-Result: with the Beta prior, error was 17 to 40\% lower than the raw rate in all 16 datasets, and every interval excludes zero. The NPMLE did as well in 14 of 16. A Beta(1,1) prior that does not borrow across tasks helped in only 3, so the gain really comes from learning $G$.
+Result: with the Beta prior, error was 17 to 40\% lower than the raw rate in all 16 datasets, and every interval for that ratio excludes 1, which would mean no improvement. This holds in these two benchmark families; other benchmarks could differ. The NPMLE did as well in 14 of 16. A Beta(1,1) prior that does not borrow across tasks helped in only 3, so the gain really comes from learning $G$.
 
 So for estimating each task's success probability, empirical Bayes clearly helps.}
 
 \slide{7}{1 minute}{%
-Now the second question: is a task above 0.9? Here there is a basic problem. With only $k$ runs per task, the data can reveal only the first $k$ moments of $G$, a rough outline of it. Many different $G$'s fit the data exactly equally well.
+Now the second question: is a task above 0.9? Here there is a basic problem. With $k$ runs per task, the distribution of the counts depends on $G$ only through its first $k$ moments, even with unlimited tasks. So many different $G$'s fit the data exactly equally well.
 
 So for a task that succeeded on every run, I computed the answer under every $G$ consistent with the data and measured how much it can vary. Each panel is a different true $G$; the x-axis is the number of runs, 2 to 16; the y-axis is the range of possible answers, the largest minus the smallest.
 
@@ -85,34 +85,34 @@ The posterior mean, in blue, barely moves: it needs just one moment beyond what 
 \slide{8}{1 minute 15 seconds}{%
 What does that mean in practice? I ran simulations where I know the truth: 200 tasks drawn from a known $G$, then each rule applied. FDR is the fraction of ``reliable'' calls that are wrong; power is the fraction of truly reliable tasks that are found. The oracle is the lfdr rule using the true $G$.
 
-When the reliable tasks are clearly above 0.9, the plug-in NPMLE rule works well: FDR 0.018, close to the oracle. But when many tasks sit near 0.9, the oracle sensibly makes no calls, while the plug-in rule still makes them, and 16 to 19\% are wrong against a target of 10\%. An independent re-run with 1,000 replicates gave 0.134 for the first of those, still above 0.1.
+The plug-in rule computes the lfdr under the fitted $G$, as if it were the truth. When the reliable tasks are clearly above 0.9, it works well: FDR 0.018, close to the oracle. But when many tasks sit near 0.9, the oracle sensibly makes no calls, while the plug-in rule still makes them, and 16 to 19\% are wrong against a target of 10\%. An independent re-run with 1,000 replicates gave 0.134 for the first of those, still above 0.1.
 
-The safe alternatives go to the other extreme: the binomial test with BH can make no calls until there are 22 runs per task, and the guaranteed rule and ASH's cautious prior make no calls either.
+The safe alternatives go to the other extreme: the binomial test with BH cannot make any call before 22 runs per task, because a perfect record's p-value is $0.9^k$, and BH's cutoff is usually smaller still; and the guaranteed rule and ASH's cautious prior make no calls either.
 
 On real data the plug-in rule was also overconfident: on Sonnet retail it predicted 76\% of its ``reliable'' tasks would pass all four held-out runs, and only 67\% did.}
 
 \slide{9}{1 minute}{%
 So I changed the question. Instead of asking whether a task is above 0.9, ask whether it is unlikely to be below 0.85. That is a margin: the task must be probably not well below 0.9.
 
-The plot shows, for five different questions about the same task, how much the answer can vary across all $G$'s that fit the data. Red, the sharp 0.9 question, is tall. The margin versions, in orange and pink, are much shorter, and the posterior mean, in blue, is invisible. In one example with 8 runs, the sharp question's answer can range over 0.95, the margin question's over only 0.20. This matches Week 5's reading of the lfdr as the probability that an effect is small, rather than exactly zero.
+The plot shows, for five different questions about the same task, how much the answer can vary across all $G$'s that fit the data. Red, the sharp 0.9 question, is tall. The margin versions, in orange and pink, are much shorter, and the posterior mean, in blue, is invisible. These are widths, not probabilities. In one example with 8 runs, the width for the sharp question is 0.95: depending on which compatible $G$ is true, the posterior probability could be near 0 or near 1. For the margin question the width is only 0.20. This matches Week 5's reading of the lfdr as the probability that an effect is small, rather than exactly zero.
 
-The margin rule calls a task reliable if the probability it is below 0.85 is at most 0.1. In simulation it made too many wrong calls in 5 of 105 settings, against 10 for the sharp rule, and found more reliable tasks: power 0.52 versus 0.37. On real data its calls succeeded 88.6\% of the time on held-out runs, above 0.85.}
+The margin rule calls a task reliable if the probability it is below 0.85 is at most 0.1. In simulation it made too many wrong calls in 5 of 105 settings, against 10 for the sharp rule, and found more reliable tasks: power 0.52 versus 0.37. On real data its calls together succeeded 88.6\% of the time on held-out runs, above 0.85. That is an average over the called tasks, not a guarantee for each one.}
 
 \slide{10}{45 seconds}{%
-The biggest caveat: everything assumes the runs of a task are independent. If they are correlated, with correlation $\rho$, the counts are more spread out than binomial.
+The biggest caveat: everything assumes the runs of a task are independent. To model correlation, I give each task a random per-run success probability drawn from a Beta distribution with mean $\theta_i$. Runs are then exchangeable with correlation $\rho$, and the counts are beta-binomial, more spread out than binomial.
 
-The problem is that $\rho$ cannot be estimated from the counts: by de Finetti's theorem, a correlated model is just another binomial mixture, so the data fit equally well with $\rho = 0$. Like the empirical null in Week 5, it has to come from outside the data.
+The problem is that, from counts alone, $\rho$ cannot be estimated: by de Finetti's theorem, a correlated model is just another binomial mixture, so the data fit equally well with $\rho = 0$. Like the empirical null in Week 5, it has to come from outside the data.
 
-And it matters. In simulation with $\rho = 0.3$, every rule fails, even the guaranteed ones. On real data, moving $\rho$ from 0 to 0.3 barely changes the fit, but the estimate for a task that went 8 for 8 drops from 0.95 to 0.81, and at $\rho = 0.2$ all 41 ``reliable'' calls on Sonnet retail disappear. So any reliability claim is conditional on independent runs.}
+And it matters. In simulation with $\rho = 0.3$, every rule fails, even the guaranteed ones. On real data, treating $\rho$ as an assumed value for sensitivity, moving it from 0 to 0.3 barely changes the fit, but the estimate for a task that went 8 for 8 drops from 0.95 to 0.81, and at $\rho = 0.2$ all 41 ``reliable'' calls on Sonnet retail disappear. So any reliability claim is conditional on independent runs.}
 
 \slide{11}{45 seconds}{%
 Last finding: with a fixed budget, could we give extra runs to the tasks whose status is most uncertain? Run every task a few times, then spend the rest of the budget on the borderline tasks.
 
-Choosing based on the data is fine for estimating $G$ and the posteriors. But the number of runs now carries information about the task, so the guaranteed test can only use the first-stage runs.
+The total number of runs is the same as giving every task equal runs. Because who gets more runs depends only on runs already seen, the likelihood is unchanged, so the NPMLE and posteriors can use all the runs. But the guaranteed test's confidence set treats tasks with the same number of runs as a random sample, and the selection breaks that, so it can only use the first-stage runs.
 
 In simulation, when $G$ is clearly separated from 0.9, power goes up a lot: from 0.71 to 0.90 for the NPMLE, with no extra errors. But when many tasks sit near 0.9 it does not fix the problem, and estimating $\theta$ gets worse, because the extra runs go to borderline tasks instead of where estimation error is largest.
 
-On real Sonnet shop data with 3 runs per task on average, giving every task 3 runs made no calls at 0.9; the adaptive design made 23, and they succeeded 90\% of the time on held-out runs.}
+On real Sonnet shop data with 3 runs per task on average, giving every task 3 runs made no calls at 0.9; the adaptive design made 23 on average over 50 random splits, and they succeeded 90\% of the time on the 4 held-out runs per task.}
 
 \slide{12}{30 seconds}{%
 To sum up. Empirical Bayes is very useful for estimating each task's probability of success: the Beta prior beat raw rates in all 16 datasets across 6 models, and those estimates are well determined.
@@ -121,8 +121,11 @@ But with this few runs, you cannot be confident which tasks are above 0.9. The a
 
 What you can answer is whether a task is substantially below 0.9, and that margin rule's calls held up on real data.
 
-The most important assumption is independent runs, and its strength cannot be measured: assuming a correlation of just 0.2 removes 135 of the 173 real-data calls. And giving extra runs to uncertain tasks helps only when the answer was not ambiguous to begin with.
+The most important assumption is independent runs, and its strength cannot be measured: in a sensitivity scenario with an assumed correlation of 0.2, the real-data calls at 0.9 fall from 173 to 38. And giving extra runs to uncertain tasks helps only when the answer was not ambiguous to begin with.
 
 Thank you. Code, tests and figures are on GitHub. Happy to take questions.}
+
+\slide{13}{only if asked}{%
+References: the two benchmarks with the exact data versions I used, and the methods papers behind each step. Leave this up during questions, or skip to it if someone asks where an idea came from.}
 
 \end{document}

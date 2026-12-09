@@ -54,8 +54,8 @@ So $\theta_i$ is $P(\text{task } i \text{ successful})$, and $G$ describes varia
 \begin{frame}{General idea}
 \begin{itemize}
 \item Estimate $G$ based on the collection of $X_1, \ldots, X_n$: either (i) assume it is Beta$(a, b)$ and find the MLE; or (ii) allow arbitrary $G$, estimate by NPMLE on a discrete grid (Kiefer--Wolfowitz). As for ASH, except no requirement that $G$ be unimodal.
-\item For each $i$, estimate $\theta_i$ by posterior mean. This shrinks $X_i/k_i$ towards where most tasks are: the overall average for a Beta prior, the nearest cluster of $G$ for the NPMLE.
-\item For each $i$ compute $\lfdr_i = P(\theta_i \le 0.9 \mid X_i)$ and declare success if $\lfdr_i$ is less than some cutoff $c$. If $c = 0.1$, then as in Week 2 a false declaration costs 9 times as much as a missed one: I am willing to miss 9 reliable tasks to avoid 1 false declaration.
+\item Plug the fitted $\hat G$ in as the prior. For each $i$, estimate $\theta_i$ by posterior mean. This shrinks $X_i/k_i$ towards where most tasks are: the overall average for a Beta prior, the nearest cluster of $G$ for the NPMLE.
+\item For each $i$ compute $\lfdr_i = P(\theta_i \le 0.9 \mid X_i)$ under $\hat G$ and declare success if $\lfdr_i$ is less than some cutoff $c$. If $c = 0.1$, then as in Week 2 a false declaration costs 9 times as much as a missed one: I am willing to miss 9 reliable tasks to avoid 1 false declaration.
 \end{itemize}
 Also compare with: $X_i/k_i$; posterior mean with uninformative prior Beta$(1, 1)$; p-value from exact Binomial test with BH or BY; test with guaranteed level.\\[4pt]
 \small Where the ideas come from: lfdr and the two-groups model (Efron, Weeks 1--3); structural model and ASH (Stephens, Week 4); Robbins' empirical Bayes and the empirical null (Week 5); confidence sets for EB (Ignatiadis and Wager).
@@ -73,12 +73,12 @@ Also compare with: $X_i/k_i$; posterior mean with uninformative prior Beta$(1, 1
 \begin{column}{0.58\textwidth}
 \includegraphics[width=\linewidth]{fig11_tau_bench_heldout_mse.png}
 \end{column}
-\begin{column}{0.42\textwidth}\small
+\begin{column}{0.42\textwidth}\footnotesize
 \begin{itemize}
 \item Since no known truth: divide runs for each task at random into 2 sets. Use one set to estimate $G$ and posterior means, assess accuracy using other set.
 \item Subtract out sampling variability due to the test runs to get an unbiased estimate of MSE.
-\item Beta prior: substantially (17 to 40\%) smaller error than $X_i/k_i$, for all 16 datasets. All 95\% CIs exclude 0. (CI by bootstrapping over tasks, re-estimating $G$ each time.)
-\item NPMLE: similar, for 14 out of 16.
+\item Beta prior: substantially (17 to 40\%) smaller error than $X_i/k_i$, for all 16 datasets. All 95\% CIs for this ratio exclude 1 (no improvement). (CI by bootstrapping over tasks, re-estimating $G$ each time.)
+\item NPMLE: similar, for 14 out of 16. (Shown for these two benchmark families only.)
 \end{itemize}
 \end{column}
 \end{columns}
@@ -92,7 +92,7 @@ Also compare with: $X_i/k_i$; posterior mean with uninformative prior Beta$(1, 1
 \end{column}
 \begin{column}{0.42\textwidth}\small
 \begin{itemize}
-\item With only $k$ observations per task, can only learn first $k$ moments of $G$. So there will generally be several $G$ consistent with observed data.
+\item With $k$ runs per task, the count distribution depends on $G$ only through its first $k$ moments, even with infinitely many tasks. So several $G$ fit the data equally well.
 \item Posterior means of $\theta_i$ are all very similar under these $G$ (blue lines).
 \item To get posterior mean requires the $(k + 1)$st moment of $G$ (Robbins): only one moment beyond what the data give, so it is nearly determined. To get $P(\theta_i < 0.9 \mid X_i)$ need substantial knowledge of proportion of $G$ above versus below 0.9.
 \end{itemize}
@@ -103,7 +103,7 @@ Also compare with: $X_i/k_i$; posterior mean with uninformative prior Beta$(1, 1
 
 \begin{frame}{Finding 3: plug-in ``reliable'' calls are overconfident}
 \small
-Simulation (200 tasks, $\tau = 0.9$, target error 0.1):\\[2pt]
+Simulation (200 tasks, $\tau = 0.9$, target error 0.1). Plug-in = lfdr under the fitted $\hat G$:\\[2pt]
 \begin{tabular}{llcc}
 \toprule
 $G$ & $k$ & Oracle (knows $G$) & NPMLE plug-in \\
@@ -116,7 +116,7 @@ Mass near 0.9 & 30 & 0 / 0 & \textbf{.188} / .34\\
 \end{tabular}\\[1pt]
 {\scriptsize $^*$ .134 in an independent re-run with 1,000 replicates; still above 0.1.}
 \begin{itemize}
-\item Exact test + BH: zero calls until $k \ge 22$ (since $0.9^k > 0.1$).
+\item Exact test + BH: no calls possible before $k = 22$ (a $k/k$ task's p-value is $0.9^k > 0.1$); BH's cutoff is usually smaller still.
 \item A rule with guaranteed FDR $\le 0.1$: worst FDR 0.004, but no calls at $k \le 10$. A likelihood-ratio confidence set helps only at $k = 30$ (power .41 vs .15).
 \item ASH's conservative prior (week 4) fixes FDR under independence, but makes no $\tau$-bench calls.
 \item $\tau$-bench (Sonnet retail, fit on 4 tries): NPMLE predicted 76\% of its ``reliable'' tasks would pass all 4 held-out tries; 67\% did (SE 5\%).
@@ -130,14 +130,15 @@ Mass near 0.9 & 30 & 0 / 0 & \textbf{.188} / .34\\
 \includegraphics[width=\linewidth]{fig14_margin_identification.png}
 \end{column}
 \begin{column}{0.44\textwidth}\footnotesize
-Mass near 0.9, $k = 8$, task 8/8. Width of the identified set:\\
+Mass near 0.9, $k = 8$, task 8/8. Range (max $-$ min) of each answer over all $G$ that fit the data equally well:\\
 $\Pr(\theta \le 0.90 \mid X)$: \textbf{0.95}; \ $\Pr(\theta \le 0.85 \mid X)$: 0.20;\\
 $\E[(0.9 - \theta)_+ \mid X]$: 0.011; \ $\E[\theta \mid X]$: $10^{-5}$.\\[2pt]
+A range of 0.95 means the posterior probability could be near 0 or near 1, depending on which compatible $G$ is true.\\[2pt]
 Like week 5: lfdr really means ``effect is small''.\\[4pt]
 \textbf{Margin rule:} call if $\Pr(\theta \le 0.85 \mid X) \le 0.1$.
 \begin{itemize}
 \item 105 settings: excess FDR in 5 (sharp rule: 10); power .52 (.37)
-\item $\tau$-bench held-out: called tasks succeed \textbf{0.886} (SE .017) of the time, $>$ 0.85
+\item $\tau$-bench held-out: called tasks together succeed \textbf{0.886} (SE .017) of the time, $>$ 0.85 (an average, not a guarantee for each task)
 \end{itemize}
 \end{column}
 \end{columns}
@@ -146,14 +147,14 @@ Like week 5: lfdr really means ``effect is small''.\\[4pt]
 
 \begin{frame}{Finding 5: correlated tries are the binding assumption}
 \small
-Tries of a task correlated ($\rho$) $\Rightarrow$ counts are beta-binomial, not binomial.
+Model for correlated tries: each task has a random per-try success probability drawn from a Beta with mean $\theta_i$. Tries are then exchangeable with correlation $\rho$, and counts are beta-binomial.
 \begin{itemize}
-\item $\rho$ is \textbf{not identified} from counts: a beta-binomial mixture is a binomial mixture (de Finetti). Like the empirical null (week 5), it must come from outside.
+\item From counts alone, with $G$ unrestricted, $\rho$ is \textbf{not identified}: a beta-binomial mixture is a binomial mixture over a different $G$ (de Finetti), so $\rho = 0$ always fits at least as well. Like the empirical null (week 5), it must come from outside.
 \item \textbf{Simulation} ($\rho = 0.3$, $k = 30$): binomial NPMLE FDR 0.41--0.47; every rule fails, even guaranteed ones.
 \begin{itemize}\small
 \item NPMLE with the \emph{true} $\rho$: FDR $\le 0.16$; with a wrong $\rho$: 0.25--0.37.
 \end{itemize}
-\item \textbf{$\tau$-bench} (Sonnet retail): log-likelihood $-223.9 \to -224.2$ from $\rho = 0$ to $0.3$, but
+\item \textbf{$\tau$-bench} (Sonnet retail), assumed $\rho$: log-likelihood $-223.9 \to -224.2$ from $\rho = 0$ to $0.3$, but
 \begin{itemize}\small
 \item posterior mean of an 8/8 task: 0.95 $\to$ 0.81
 \item NPMLE ``$> 0.9$'' calls: 41 $\to$ \textbf{0} at $\rho = 0.2$; margin calls stable until $\rho = 0.3$
@@ -164,30 +165,48 @@ Tries of a task correlated ($\rho$) $\Rightarrow$ counts are beta-binomial, not 
 
 \begin{frame}{Finding 6: allowing some tasks to have more runs}
 \small
-Same budget. A few runs for every task, then extra runs for the tasks whose status is most uncertain (largest $p(1 - p)$, $p = P(\theta > 0.9 \mid X)$).
+Same total number of runs as giving every task the same $k$. A few runs for every task, then extra runs for the tasks whose status is most uncertain (largest $p(1 - p)$, $p = P(\theta > 0.9 \mid X)$).
 \begin{itemize}
-\item Allocation depends only on the data, so estimating $G$ and the posteriors is unaffected. But $k_i$ now carries information about $\theta_i$, so guaranteed tests can use only first-stage data.
+\item Who gets more runs depends only on runs already seen, so the likelihood is unchanged: the NPMLE and posteriors use all runs. But the guaranteed test's confidence set treats tasks with the same $k$ as a random sample, which selection breaks, so it uses first-stage runs only.
 \item Simulation ($n = 200$): 4 runs each, then 8 more for the $n/2$ most uncertain tasks.
 \begin{itemize}\small
 \item $G$ well away from 0.9: power .83 $\to$ .95 (oracle), .71 $\to$ .90 (NPMLE); FDR $< .03$.
 \item Much mass near 0.9: NPMLE FDR still about .15; MSE for $\theta$ up to 53\% higher.
 \item Guaranteed test from first-stage data: no successes declared.
 \end{itemize}
-\item $\tau$-bench, Sonnet shop (115 tasks), 3 runs per task on average: uniform 0 calls at 0.9; adaptive (2 each, +2 for the uncertain half) 23 calls, averaged over 50 random splits. Success on remaining runs 0.90 (95\% CI 0.86--0.93); MSE +0.012.
+\item $\tau$-bench, Sonnet shop (115 tasks), 3 runs per task on average, scored on 4 held-out runs: uniform 0 calls at 0.9; adaptive (2 each, +2 for the uncertain half) 23 calls, averaged over 50 random splits. Success on held-out runs 0.90 (95\% CI 0.86--0.93); MSE +0.012.
 \end{itemize}
 \note{About 1 min. MSE rises because the extra runs go to tasks near 0.9, not where estimation error is largest. Adaptive allocation helps the decision when G is well separated, but it does not fix the identification problem near 0.9.}
 \end{frame}
 
 \begin{frame}{Summary}
 \begin{itemize}
-\item EB very useful for estimating individual $P(\text{success})$s. Beta prior worked well, much better than raw rates, in all 16 data sets covering 6 models. Estimates of individual $\theta_i$ well determined.
+\item EB very useful for estimating individual $P(\text{success})$s. Beta prior worked well, much better than raw rates, in all 16 data sets covering 6 models (two benchmark families). Estimates of individual $\theta_i$ well determined.
 \item Not possible to be confident which tasks have $P(\text{success})$ above 0.9, with this small number of runs. Very sensitive to unknown features of $G$. Plug-in tests over-identify; conservative test identifies none.
 \item Can confidently answer whether $P(\text{success})$ is ``substantially less'' than 0.9. This leads to more tasks correctly identified, and fewer incorrectly so identified. Declared successes for $\tau$-bench look good on remaining runs.
-\item Most important assumption is probably i.i.d.\ runs. Degree of correlation $\rho$ is completely unknown. Assuming as little as $\rho = 0.2$ eliminates 135 out of 173 tasks declared successful at 0.9.
+\item Most important assumption is probably i.i.d.\ runs. Degree of correlation $\rho$ is completely unknown. In a sensitivity scenario with assumed $\rho = 0.2$, calls at 0.9 fall from 173 to 38.
 \item More runs adaptively allocated improve testing if $G$ is well separated. They do not address identification and can make estimation worse.
 \end{itemize}
 \vfill
 \centering\small Code, tests, figures: \texttt{github.com/shikharsehgal1/agent-reliability-eb}
+\end{frame}
+
+\begin{frame}{References}
+\footnotesize
+\textbf{Data}
+\begin{itemize}
+\item Yao, Shinn, Razavi, Narasimhan (2024). $\tau$-bench. arXiv:2406.12045. Results at commit \texttt{59a200c}.
+\item Barres, Dong, Ray, Si, Narasimhan (2025). $\tau^2$-bench. arXiv:2506.07982. Results at commit \texttt{989d328}.
+\end{itemize}
+\textbf{Methods}
+\begin{itemize}
+\item Efron (2010). \emph{Large-Scale Inference}. Two-groups model and lfdr.
+\item Stephens (2017). False discovery rates: a new deal. \emph{Biostatistics}. ASH.
+\item Robbins (1956). An empirical Bayes approach to statistics. \emph{3rd Berkeley Symposium}.
+\item Kiefer and Wolfowitz (1956); Koenker and Mizera (2014). The NPMLE of $G$.
+\item Ignatiadis and Wager (2022). Confidence intervals for nonparametric empirical Bayes analysis. \emph{JASA}.
+\item Benjamini and Hochberg (1995); Benjamini and Yekutieli (2001). BH and BY.
+\end{itemize}
 \end{frame}
 
 \end{document}

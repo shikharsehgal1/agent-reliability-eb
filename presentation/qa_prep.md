@@ -1,6 +1,6 @@
 # Presentation: timing and Q&A prep
 
-10 minutes, 12 slides (`slides_revised.tex`). Rough timing: title 0.25, set-up 1, data and model 1, approach 1.25, findings 1-2 (slides 5-7) 2.5, finding 3 1.25, finding 4 1, finding 5 0.75, finding 6 0.75, summary 0.5 minutes.
+10 minutes, 12 slides plus a references slide (`slides_revised.tex`). Rough timing: title 0.25, set-up 1, data and model 1, approach 1.25, findings 1-2 (slides 5-7) 2.5, finding 3 1.25, finding 4 1, finding 5 0.75, finding 6 0.75, summary 0.5 minutes.
 
 Rubric map (3 points each):
 - Problem (slide 2): which tasks will the agent do reliably, from only 4 or 8 tries each? Plain version: an agent that is right 70% of the time overall may be near-perfect on some tasks and useless on others.
@@ -143,4 +143,10 @@ Rubric map (3 points each):
 - Extra runs help only where a task's status is uncertain *and* G is separated from 0.9. When G has mass near 0.9, the identification problem is about G, not about any single task, so NPMLE FDR stays about .15.
 - Estimation gets worse (MSE up to 53% higher in simulation, +0.012 on Sonnet retail) because the extra runs go to tasks near 0.9 rather than where estimation error is largest.
 - The data-dependent allocation is ignorable for the likelihood, but it makes k_i informative about theta_i, so the guaranteed rule's confidence set must use stage-1 counts only, and it then makes no calls.
+
+**Isn't the beta-binomial just one model of correlation?**
+- Yes. It assumes runs of a task are exchangeable, with a Beta random effect around theta_i. Under any exchangeable model, though, counts alone cannot identify the correlation: de Finetti makes it a binomial mixture over some other G. Ordered or time-stamped runs could test it; the public data have only counts.
+
+**Does "first k moments" hold in finite samples?**
+- It is an identification statement: even with infinitely many tasks, the count distribution depends on G only through its first k moments. With finitely many tasks those moments are also estimated with noise, which only makes things worse.
 
