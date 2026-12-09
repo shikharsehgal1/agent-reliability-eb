@@ -1,12 +1,12 @@
 # Presentation: timing and Q&A prep
 
-10 minutes: 12 main slides, one claim each; slides 13-21 are backup for questions (`slides_revised.tex`; full script in `presentation with speaker notes.pdf`). Rough timing: title 0.25, problem 1, model 1, approach 1.25, slides 5-6 1.75, slide 7 1, slide 8 1, slide 9 1, slide 10 0.75, slide 11 0.75, summary 0.5 minutes.
+10 minutes: 12 main slides, one claim each; slides 13-16 are backup for questions (`slides_revised.tex`; full script in `presentation with speaker notes.pdf`). Rough timing: title 0.25, problem 1, model 1, approach 1.25, slides 5-6 1.75, slide 7 1, slide 8 1, slide 9 1, slide 10 0.75, slide 11 0.75, summary 0.5 minutes.
 
 Rubric map (3 points each):
 - Problem (slide 2): which tasks will the agent do reliably, from only 4 or 8 tries each? Plain version: an agent that is right 70% of the time overall may be near-perfect on some tasks and useless on others.
-- Approach (slides 3-4): many noisy units with shared structure, so borrow strength (empirical Bayes). Sources on slide 4 and backup slide 21.
+- Approach (slides 3-4): many noisy units with shared structure, so borrow strength (empirical Bayes). Sources on backup slide 16.
 - Findings (slides 5-12): every plot symbol is explained below.
-- Questions: the rest of this file, plus backup slides 14-21.
+- Questions: the rest of this file, plus backup slides 14-16.
 
 ## Every symbol on the plots
 
@@ -24,7 +24,7 @@ Rubric map (3 points each):
 - Bars: 95% task-bootstrap intervals. Each resample redraws tasks and refits G, so the intervals include the uncertainty from the shared fitted G.
 - "Fit on half": the methods see k/2 tries, and we score against the other k/2.
 
-**Identification plot (fig 13, backup slide 17)**
+**Identification plot (fig 13, backup slide 14)**
 - One panel per simulated true G.
 - x-axis: the number of tries k (log scale).
 - y-axis: the maximum minus the minimum of the answer over all G with exactly the same count distribution, for a task with k/k successes.
@@ -35,7 +35,7 @@ Rubric map (3 points each):
 - Slide 7: navy = posterior mean, red = lfdr at 0.9. Left panel: reliable tasks well above 0.9; right: many tasks near 0.9.
 - Slide 9 (many tasks near 0.9 only): red = "above 0.9?", amber = "not below 0.85?" (margin), navy = posterior mean. Numbers on bars are the ranges.
 
-**Margin plot (fig 14, backup slide 18)**
+**Margin plot (fig 14, backup slide 15)**
 - Watch out: in the "Overlapping, 10%" panel at k = 4 the 0.85 bar is slightly taller than the 0.90 bar. The margin is not better in every case at k = 4; it is much better in most, and especially at k = 8 and with mass near 0.9.
 - One panel per simulated true G; x-axis: number of tries k; y-axis: width (max minus min) of the identified set for a task with k/k successes.
 - Colours are five questions about the same task: lfdr at 0.9 (red, the sharp threshold), lfdr at 0.85 and 0.8 (orange, pink: the margin), expected shortfall E[(0.9 − theta)+ | X] (purple), posterior mean (blue).

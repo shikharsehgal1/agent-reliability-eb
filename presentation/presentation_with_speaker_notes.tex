@@ -22,7 +22,7 @@
 \begin{center}
 {\Large\bfseries Presentation with speaker notes}\\[4pt]
 STAT 27855 final presentation, Shikhar Sehgal\\[2pt]
-\small 10 minutes: 12 main slides, then backup slides 13--21 for questions. Times are a guide; speak from the notes, don't read them.
+\small 10 minutes: 12 main slides, then backup slides 13--16 for questions. Times are a guide; speak from the notes, don't read them.
 \end{center}
 
 \textbf{The whole talk in one sentence:} empirical Bayes reliably improves estimates of how good an agent is at each task, but with only a few runs per task it cannot reliably say which tasks are above 90\%, so ask about a margin instead.
@@ -61,12 +61,12 @@ Step 2: plug the fitted $\hat G$ in as the prior, and estimate each task's $\the
 
 Step 3: compute the local false discovery rate, the posterior probability that the task is really at or below 0.9, and call the task reliable if it is at most 0.1. By the Week 2 cost argument, that cutoff means a false ``reliable'' call costs 9 times as much as missing a reliable task.
 
-Why this suits the problem: many tasks, each measured noisily, with shared structure to borrow. The ideas come from Efron's lfdr, ASH, and Robbins' empirical Bayes. I compare against the raw rate, a Beta(1,1) prior that does not borrow, the binomial test with BH, and a rule with guaranteed error control; those are in backup slide 15.}
+Why this suits the problem: many tasks, each measured noisily, with shared structure to borrow. The ideas come from Efron's lfdr, ASH, and Robbins' empirical Bayes. I compare against the raw rate, a Beta(1,1) prior that does not borrow, the binomial test with BH, and a rule with guaranteed error control.}
 
 \slide{5}{about 45 seconds}{%
 First, what shrinkage does on real data. The x-axis is a task's raw success rate; the y-axis is the estimate. Each point is one possible count, sized by how many tasks had it. The dark grey line is the raw rate, no shrinkage; the dashed line is 0.9. Green is the Beta(1,1) prior with no borrowing, orange is Beta-binomial EB, blue is NPMLE EB.
 
-The takeaway [point to the bullet]: a task that went 4 for 4 is no longer estimated at 100\%, and with fewer runs (GPT-4o, 4 runs) the estimates are pulled in more than with 8 (Sonnet), just as ASH shrinks noisier measurements more.
+The takeaway: a task that went 4 for 4 is no longer estimated at 100\%, and with fewer runs (GPT-4o, 4 runs) the estimates are pulled in more than with 8 (Sonnet), just as ASH shrinks noisier measurements more.
 
 If asked about the lumpy blue line: the NPMLE's $\hat G$ has a few clusters and pulls each count toward the nearest one. For GPT-4o retail it even moves 3 out of 4 up to 0.87, because $\hat G$ has a cluster at 0.89.}
 
@@ -75,23 +75,23 @@ Does shrinkage actually make the estimates better? There is no ground truth, so 
 
 The plot has one row per dataset. Each dot is a method's error divided by the raw rate's error, so left of the vertical line at 1 is better. The bars are 95\% intervals from a bootstrap that resamples tasks and refits $G$ every time, because every estimate depends on the same fitted $G$.
 
-The headline [point to the big numbers]: with the Beta prior, error was 17 to 40\% lower than the raw rate, in all 16 datasets, and every interval excludes 1, which would mean no improvement. The NPMLE did as well in 14 of 16. A Beta(1,1) prior that doesn't borrow across tasks helped in only 3, so the gain comes from learning $G$. This is for these two benchmark families; other benchmarks could differ.}
+The headline: with the Beta prior, error was 17 to 40\% lower than the raw rate, in all 16 datasets, and every interval excludes 1, which would mean no improvement. The NPMLE did as well in 14 of 16. A Beta(1,1) prior that doesn't borrow across tasks helped in only 3, so the gain comes from learning $G$. This is for these two benchmark families; other benchmarks could differ.}
 
 \slide{7}{about 1 minute}{%
 Now the second question: is a task above 0.9? Here there is a basic problem. With $k$ runs per task, the distribution of the counts depends on $G$ only through its first $k$ moments, even with unlimited tasks. So many different $G$'s fit the data exactly equally well.
 
 For a task that succeeded every time, I computed the answer under every $G$ consistent with the data, and plotted the range: the largest answer minus the smallest. The x-axis is the number of runs.
 
-Navy is the posterior mean: its range is almost zero, because it needs just one moment beyond what the data reveal (Robbins' formula). Red is the lfdr at 0.9. On the left, when reliable tasks are well above 0.9, it settles down by 8 runs. On the right, when many tasks sit near 0.9, it can be anywhere from about 0 to 1 even with 16 runs: it depends on whether $G$'s mass sits just above or just below 0.9, and the data cannot tell. All seven simulated $G$'s are on backup slide 17.}
+Navy is the posterior mean: its range is almost zero, because it needs just one moment beyond what the data reveal (Robbins' formula). Red is the lfdr at 0.9. On the left, when reliable tasks are well above 0.9, it settles down by 8 runs. On the right, when many tasks sit near 0.9, it can be anywhere from about 0 to 1 even with 16 runs: it depends on whether $G$'s mass sits just above or just below 0.9, and the data cannot tell. All seven simulated $G$'s are on backup slide 14.}
 
 \slide{8}{about 1 minute}{%
-What does that mean in practice? Two numbers.
+What does that mean in practice? I ran simulations where I know the truth: 200 tasks drawn from a known $G$. FDR is the fraction of ``reliable'' calls that are wrong; power is the fraction of truly reliable tasks found; the oracle is the lfdr rule using the true $G$. The plug-in rule uses the fitted $G$ as if it were the truth.
 
-Left: in simulations where I know the truth, 200 tasks drawn from a known $G$, the plug-in rule (lfdr under the fitted $G$) works well when reliable tasks are clearly above 0.9. But when many tasks sit near 0.9, 16 to 19\% of its ``reliable'' calls are wrong, against a target of 10\%. Even the rule that knows the true $G$ makes no calls there; the plug-in makes them anyway. An independent re-run gave 13\% for one of these settings, still above 10\%.
+First row: when reliable tasks are clearly above 0.9, the plug-in works well, FDR 0.018, close to the oracle. Next two rows: when many tasks sit near 0.9, the oracle sensibly makes no calls, but the plug-in still does, and 16 to 19\% of them are wrong against a target of 10\%. An independent re-run gave 13\% for the first of those, still above 10\%.
 
-Right: on real data, fitted on 4 of Sonnet's 8 runs per task, the rule predicted that 76\% of its ``reliable'' tasks would pass all 4 held-out runs. Only 67\% did.
+The safe alternatives go the other way: the binomial test with BH cannot make any call before 22 runs per task, because a perfect record's p-value is $0.9^k$, and the test with guaranteed FDR makes no calls with 10 or fewer runs.
 
-The safe alternatives go the other way [bullet]: rules with guaranteed error control, the binomial test with BH, and ASH's cautious prior make no calls at all with 10 or fewer runs. The full table is on backup slide 16.}
+On real data the plug-in was also overconfident: fitted on 4 of Sonnet's 8 runs, it predicted 76\% of its ``reliable'' tasks would pass all 4 held-out runs, and only 67\% did.}
 
 \slide{9}{about 1 minute}{%
 So I changed the question. Instead of ``is the task above 0.9?'', ask ``is it unlikely to be below 0.85?'' That is a margin.
@@ -105,14 +105,14 @@ The biggest caveat: everything assumes the runs of a task are independent. To mo
 
 The big number: if I assume a correlation of just 0.2, which is a sensitivity value, not an estimate, the 173 tasks called reliable at 0.9 across all datasets fall to 38.
 
-And $\rho$ can't be estimated from the counts: by de Finetti, a correlated model is just a binomial model with a different $G$, so the data fit equally well with $\rho = 0$. Like the empirical null in Week 5, it has to come from outside the data. Details are on backup slide 19.}
+And $\rho$ can't be estimated from the counts: by de Finetti, a correlated model is just a binomial model with a different $G$, so the data fit equally well with $\rho = 0$. Like the empirical null in Week 5, it has to come from outside the data. }
 
 \slide{11}{about 45 seconds}{%
 Last finding: with a fixed budget of runs, could we give extra runs to the tasks whose status is most uncertain? Run every task a few times, then spend the rest on the borderline ones.
 
 On real Sonnet data, with 3 runs per task on average: giving every task 3 runs made no calls at 0.9; the adaptive design made 23, averaged over 50 random splits, and those succeeded 90\% of the time on the 4 held-out runs per task.
 
-The caveat [bullet]: in simulation it helps a lot when $G$ is clearly separated from 0.9, but not when many tasks sit near 0.9, and estimating $\theta$ gets slightly worse because the extra runs go to borderline tasks. Who gets extra runs depends only on runs already seen, so the likelihood is unchanged; but the guaranteed test then has to use only the first-stage runs. Details are on backup slide 20.}
+The caveat: in simulation it helps a lot when $G$ is clearly separated from 0.9, but not when many tasks sit near 0.9, and estimating $\theta$ gets slightly worse because the extra runs go to borderline tasks. Who gets extra runs depends only on runs already seen, so the likelihood is unchanged; but the guaranteed test then has to use only the first-stage runs. }
 
 \slide{12}{about 30 seconds}{%
 Three takeaways. First, empirical Bayes improves each task's estimate: it beat raw rates in all 16 datasets across 6 models. Second, sharp ``above 0.9'' calls from 4 to 8 runs are fragile, because they depend on features of $G$ the data can't see; ask the margin question instead. Third, everything rests on independent runs, which the data can't check.
@@ -122,28 +122,13 @@ Thank you. Code, tests and figures are on GitHub. Happy to take questions.}
 \slide{13}{backup}{%
 Divider. Don't present the backup slides; jump to one if a question needs it.}
 
-\slide{14}{backup: ``what exactly is the data / what are the assumptions?''}{%
-The data in detail, the ASH analogy ($k_i$ plays the role of $1/s_i^2$), the three assumptions, and the notation.}
-
-\slide{15}{backup: ``how is $G$ fitted / what did you compare against?''}{%
-The Beta prior and the NPMLE; why the NPMLE's line is lumpy; the comparison methods, including the guaranteed rule (worst-case lfdr over a confidence set for $G$, Ignatiadis and Wager); how the held-out error is made unbiased; and the NPMLE and Beta(1,1) results.}
-
-\slide{16}{backup: ``show me the simulation numbers''}{%
-FDR is the fraction of ``reliable'' calls that are wrong; power is the fraction of truly reliable tasks found; the oracle is the lfdr rule using the true $G$. BH cannot make any call before 22 runs, because a perfect record's p-value is $0.9^k$ and BH's cutoff is usually smaller still. The plug-in's power beats the oracle's only because it makes too many wrong calls.}
-
-\slide{17}{backup: ``does this hold for other shapes of $G$?''}{%
+\slide{14}{backup: ``does this hold for other shapes of $G$?''}{%
 The identification plot for all seven simulated $G$'s. The posterior mean (blue) is nearly determined in every case; the lfdr at 0.9 (red) is not, and is worst when mass sits near 0.9.}
 
-\slide{18}{backup: ``why 0.85? what about other questions?''}{%
-Five questions about the same task: the sharp lfdr at 0.9 (red), margins at 0.85 and 0.8 (orange, pink), the expected shortfall below 0.9 (purple), and the posterior mean (blue). The margin is much better identified in most cases; at 4 runs in one panel (``Overlapping, 10\%'') it is not. The 0.85 is a choice: the first margin the data answer well.}
+\slide{15}{backup: ``why 0.85? what about other questions?''}{%
+Five questions about the same task: the sharp lfdr at 0.9 (red), margins at 0.85 and 0.8 (orange, pink), the expected shortfall below 0.9 (purple), and the posterior mean (blue). The margin is much better identified in most cases; at 4 runs in one panel (``Overlapping, 10\%'') it is not. The 0.85 is a choice: the first margin the data answer well. Margin rule over 105 settings: FDR significantly above 0.1 in 5 settings vs 10 for the sharp rule; power .52 vs .37.}
 
-\slide{19}{backup: ``tell me more about correlated runs''}{%
-The beta-binomial model; why $\rho = 0$ always fits at least as well; the simulation, where every rule fails at $\rho = 0.3$; and Sonnet retail, where moving $\rho$ from 0 to 0.3 barely changes the fit but changes the answers.}
-
-\slide{20}{backup: ``how does the adaptive design work?''}{%
-Equal total budget; extra runs go to the tasks with the largest $p(1-p)$. The likelihood is unaffected by the data-dependent choice, but the guaranteed test's confidence set is not, so it uses stage-1 runs only. Simulation and real-data details.}
-
-\slide{21}{backup: ``where do the data and ideas come from?''}{%
+\slide{16}{backup: ``where do the data and ideas come from?''}{%
 The two benchmarks with the exact data versions used, and the methods papers behind each step.}
 
 \end{document}
