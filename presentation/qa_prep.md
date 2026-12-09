@@ -14,10 +14,12 @@ Rubric map (3 points each):
 - x-axis: the raw success rate x/k.
 - y-axis: the estimated success probability.
 - One dot is one possible count x (out of k tries); its size is the number of tasks with that count.
-- Grey diagonal: no shrinkage. Dashed line: tau = 0.9.
-- Colours: raw rate, unpooled Beta(1,1), Beta-binomial EB, NPMLE EB.
+- Dark grey line: raw rate (no shrinkage). Dashed line: tau = 0.9.
+- Colours: dark grey raw rate, green unpooled Beta(1,1), orange Beta-binomial EB, blue NPMLE EB.
+- Why the blue line is lumpy and sometimes goes *up* (GPT-4o retail, 3/4 -> 0.87): the NPMLE's G is a few clusters (atoms), and the posterior mean is pulled toward the nearest one. GPT-4o retail's G has 58% of its mass at 0.89.
 
 **Held-out plot (fig 11)**
+- Colours: green unpooled Beta(1,1) (no borrowing), orange Beta-binomial EB, blue NPMLE EB. The vertical line at 1 is the raw rate.
 - Dots: held-out MSE for theta relative to the raw rate, when fitting on half the tries. Left of 1 is better. 16 rows = 16 model-by-domain datasets.
 - Bars: 95% task-bootstrap intervals. Each resample redraws tasks and refits G, so the intervals include the uncertainty from the shared fitted G.
 - "Fit on half": the methods see k/2 tries, and we score against the other k/2.
@@ -29,6 +31,7 @@ Rubric map (3 points each):
 - Blue: posterior mean. Orange: lfdr at 0.9.
 
 **Margin plot (fig 14, slide 9)**
+- Watch out: in the "Overlapping, 10%" panel at k = 4 the 0.85 bar is slightly taller than the 0.90 bar. The margin is not better in every case at k = 4; it is much better in most, and especially at k = 8 and with mass near 0.9.
 - One panel per simulated true G; x-axis: number of tries k; y-axis: width (max minus min) of the identified set for a task with k/k successes.
 - Colours are five questions about the same task: lfdr at 0.9 (red, the sharp threshold), lfdr at 0.85 and 0.8 (orange, pink: the margin), expected shortfall E[(0.9 − theta)+ | X] (purple), posterior mean (blue).
 - Shortfall and posterior mean are on the theta scale, not the probability scale.

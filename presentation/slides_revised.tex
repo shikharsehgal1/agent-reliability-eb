@@ -54,7 +54,7 @@ So $\theta_i$ is $P(\text{task } i \text{ successful})$, and $G$ describes varia
 \begin{frame}{General idea}
 \begin{itemize}
 \item Estimate $G$ based on the collection of $X_1, \ldots, X_n$: either (i) assume it is Beta$(a, b)$ and find the MLE; or (ii) allow arbitrary $G$, estimate by NPMLE on a discrete grid (Kiefer--Wolfowitz). As for ASH, except no requirement that $G$ be unimodal.
-\item For each $i$, estimate $\theta_i$ by posterior mean. This will be a shrinkage of $X_i/k_i$ towards overall average.
+\item For each $i$, estimate $\theta_i$ by posterior mean. This shrinks $X_i/k_i$ towards where most tasks are: the overall average for a Beta prior, the nearest cluster of $G$ for the NPMLE.
 \item For each $i$ compute $\lfdr_i = P(\theta_i \le 0.9 \mid X_i)$ and declare success if $\lfdr_i$ is less than some cutoff $c$. If $c = 0.1$, then as in Week 2 a false declaration costs 9 times as much as a missed one: I am willing to miss 9 reliable tasks to avoid 1 false declaration.
 \end{itemize}
 Also compare with: $X_i/k_i$; posterior mean with uninformative prior Beta$(1, 1)$; p-value from exact Binomial test with BH or BY; test with guaranteed level.\\[4pt]
@@ -62,10 +62,10 @@ Also compare with: $X_i/k_i$; posterior mean with uninformative prior Beta$(1, 1
 \note{About 1.5 min. Why EB suits this problem: many tasks, each measured very noisily, with a common structure across tasks, which is exactly the setting where borrowing strength helps.}
 \end{frame}
 
-\begin{frame}{Finding 1: all raw rates pulled towards centre by EB estimator}
+\begin{frame}{Finding 1: EB pulls raw rates in, towards where most tasks are}
 \centering
 \includegraphics[width=\linewidth]{fig9_tau_bench_shrinkage.png}
-\note{About 45 s. x-axis: raw success rate x/k. y-axis: estimated success probability. Each point is a possible count x out of k; point size = number of tasks with that count. Grey diagonal = raw rate (no shrinkage). Colours: Beta(1,1) prior, Beta-binomial EB, NPMLE EB. Dashed line = 0.9 threshold. With k=4 (GPT-4o) the estimates are pulled in more than with k=8 (Sonnet): noisier measurements are shrunk more, as in ASH.}
+\note{About 45 s. x-axis: raw success rate x/k. y-axis: estimated success probability. Each point is a possible count x out of k; point size = number of tasks with that count. Dark grey line = raw rate (no shrinkage). Green: Beta(1,1) prior; orange: Beta-binomial EB; blue: NPMLE EB. The NPMLE pulls each count towards the nearest cluster of G, so it can move a rate up (GPT-4o retail, 3/4 goes to 0.87, because G has a cluster at 0.89). Dashed line = 0.9 threshold. With k=4 (GPT-4o) the estimates are pulled in more than with k=8 (Sonnet): noisier measurements are shrunk more, as in ASH.}
 \end{frame}
 
 \begin{frame}{Finding 1: validation on remaining runs}
@@ -82,7 +82,7 @@ Also compare with: $X_i/k_i$; posterior mean with uninformative prior Beta$(1, 1
 \end{itemize}
 \end{column}
 \end{columns}
-\note{About 1 min. One row per dataset. Dots: held-out MSE divided by the raw rate's; left of the dashed line at 1 is better. Bars: 95\% bootstrap intervals that resample tasks and refit G each time, since all tasks share one fitted G. Colours: Beta(1,1) prior, Beta-binomial EB, NPMLE. The correction subtracts y(1-y)/(m-1), an unbiased estimate of the noise in the held-out fraction y from m runs.}
+\note{About 1 min. One row per dataset. Dots: held-out MSE divided by the raw rate's; left of the vertical line at 1 is better. Bars: 95\% bootstrap intervals that resample tasks and refit G each time, since all tasks share one fitted G. Green: Beta(1,1) prior (no borrowing); orange: Beta-binomial EB; blue: NPMLE EB. The correction subtracts y(1-y)/(m-1), an unbiased estimate of the noise in the held-out fraction y from m runs.}
 \end{frame}
 
 \begin{frame}{Finding 2: can't decide if $P(\text{success})$ exceeds 0.9}
