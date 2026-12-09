@@ -242,4 +242,16 @@ bullets(s, [
 ], { x: M, y: 1.4, w: W - 2 * M, h: 5.4, fontSize: 16 });
 notes(s, N16);
 
-pres.writeFile({ fileName: out }).then((f) => console.log("Wrote " + f));
+// pptxgenjs cannot write slide transitions, so add a fade to every slide afterwards.
+const JSZip = require("jszip");
+const fs = require("fs");
+const FADE = '<p:transition spd="med"><p:fade/></p:transition>';
+pres.writeFile({ fileName: out }).then(async (f) => {
+  const zip = await JSZip.loadAsync(fs.readFileSync(f));
+  for (const name of Object.keys(zip.files).filter((n) => /^ppt\/slides\/slide\d+\.xml$/.test(n))) {
+    const xml = await zip.file(name).async("string");
+    if (!xml.includes("<p:transition")) zip.file(name, xml.replace("</p:clrMapOvr>", "</p:clrMapOvr>" + FADE));
+  }
+  fs.writeFileSync(f, await zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" }));
+  console.log("Wrote " + f);
+});

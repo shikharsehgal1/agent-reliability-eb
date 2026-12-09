@@ -45,10 +45,12 @@
 \begin{document}
 
 \begin{frame}
+\transfade
 \titlepage
 \end{frame}
 
 \begin{frame}{Set-up}
+\transfade
 \begin{itemize}
 \item Given a set of benchmark tasks for an AI agent to attempt. Outcome will vary from run to run.
 \item Current benchmarks just give an overall rate of success across all tasks. If I want to use the agent ``in production'', I would like to know for which tasks it will be reliable.
@@ -60,6 +62,7 @@
 \end{frame}
 
 \begin{frame}{Data, statistical model}
+\transfade
 \vfill
 \begin{center}\LARGE $\theta_i \overset{\text{iid}}{\sim} G, \qquad X_i \mid \theta_i \sim \text{Binomial}(k_i, \theta_i)$\end{center}
 \vfill
@@ -72,6 +75,7 @@ So $\theta_i$ is $P(\text{task } i \text{ successful})$, and $G$ describes varia
 \end{frame}
 
 \begin{frame}{General idea}
+\transfade
 \vfill
 \centering
 \begin{tikzpicture}[box/.style={draw=navy, fill=soft, rounded corners=4pt, text width=3.6cm, minimum height=2.3cm, align=center, inner sep=6pt}, arr/.style={->, thick, navy}]
@@ -89,6 +93,7 @@ So $\theta_i$ is $P(\text{task } i \text{ successful})$, and $G$ describes varia
 \end{frame}
 
 \begin{frame}{Raw rates pulled towards centre by EB estimator}
+\transfade
 \vfill
 \centering
 \includegraphics[width=\linewidth]{fig9_tau_bench_shrinkage.png}
@@ -96,6 +101,7 @@ So $\theta_i$ is $P(\text{task } i \text{ successful})$, and $G$ describes varia
 \end{frame}
 
 \begin{frame}{Validation on remaining runs}
+\transfade
 \begin{columns}[c]
 \begin{column}{0.58\textwidth}
 \includegraphics[width=\linewidth]{fig11_tau_bench_heldout_mse.png}
@@ -111,6 +117,7 @@ So $\theta_i$ is $P(\text{task } i \text{ successful})$, and $G$ describes varia
 \end{frame}
 
 \begin{frame}{Can't decide if $P(\text{success})$ exceeds 0.9}
+\transfade
 \centering
 \includegraphics[width=0.88\linewidth]{figS1_identification_focus.png}
 \raggedright
@@ -120,6 +127,7 @@ So $\theta_i$ is $P(\text{task } i \text{ successful})$, and $G$ describes varia
 \end{frame}
 
 \begin{frame}{Plug-in ``reliable'' calls are overconfident}
+\transfade
 Simulation (200 tasks, $\tau = 0.9$, target error 0.1):\\[4pt]
 \centering
 \begin{tabular}{llcc}
@@ -140,6 +148,7 @@ Mass near 0.9 & 30 & 0 / 0 & \textbf{\color{risk}.188} / .34\\
 \end{frame}
 
 \begin{frame}{Ask a question the data can answer}
+\transfade
 \begin{columns}[c]
 \begin{column}{0.6\textwidth}
 \includegraphics[width=\linewidth]{figS2_margin_focus.png}
@@ -153,6 +162,7 @@ $\tau$-bench held-out: called tasks succeed \textbf{0.886} (SE .017) of the time
 \end{frame}
 
 \begin{frame}{Correlated tries are the binding assumption}
+\transfade
 \vfill
 \centering
 {\fontsize{40}{44}\selectfont\bfseries\color{risk} 173 $\to$ 38}\\[6pt]
@@ -167,6 +177,7 @@ $\tau$-bench held-out: called tasks succeed \textbf{0.886} (SE .017) of the time
 \end{frame}
 
 \begin{frame}{Allowing some tasks to have more runs}
+\transfade
 Simulations, $n = 200$: 4 runs each, then 8 more for the $n/2$ most uncertain tasks.
 \begin{itemize}
 \item If most mass well away from 0.9: power increases from .83 (oracle) to .95; NPMLE from .71 to .90; FDR always less than .03.
@@ -181,6 +192,7 @@ Simulations, $n = 200$: 4 runs each, then 8 more for the $n/2$ most uncertain ta
 \end{frame}
 
 \begin{frame}{Summary}
+\transfade
 \begin{itemize}
 \setlength{\itemsep}{10pt}
 \item EB very useful for estimating individual $P(\text{success})$s. Beta prior worked well, much better than raw rates, in all 16 data sets covering 6 models.
@@ -193,20 +205,24 @@ Simulations, $n = 200$: 4 runs each, then 8 more for the $n/2$ most uncertain ta
 \end{frame}
 
 \begin{frame}
+\transfade
 \centering\vfill{\LARGE\bfseries Backup slides}\vfill
 \end{frame}
 
 \begin{frame}{\backup Identification for all seven $G$}
+\transfade
 \centering
 \includegraphics[width=0.92\linewidth]{fig13_identification_postmean_vs_lfdr.png}
 \end{frame}
 
 \begin{frame}{\backup Five questions about the same task}
+\transfade
 \centering
 \includegraphics[width=0.9\linewidth]{fig14_margin_identification.png}
 \end{frame}
 
 \begin{frame}{\backup References}
+\transfade
 \footnotesize
 \begin{itemize}
 \item Yao, Shinn, Razavi, Narasimhan (2024). $\tau$-bench. arXiv:2406.12045. Commit \texttt{59a200c}.
