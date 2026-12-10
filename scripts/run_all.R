@@ -11,6 +11,7 @@ steps <- c("tests/run_tests.R", "scripts/01_examples.R", "scripts/02_simulation.
            "scripts/03_grid_sensitivity.R", "scripts/04_stability.R")
 if (has_data) steps <- c(steps, "scripts/06_tau_bench.R", "scripts/07_tau_bench_estimation.R")
 steps <- c(steps, "scripts/08_estimation_sim.R", "scripts/05_figures_tables.R")
+if (has_data) steps <- c(steps, "scripts/20_tau_scan.R")
 # Long follow-up studies (several hours on 9 cores; 11 alone took 12 h); opt in with FOLLOWUPS=1.
 if (Sys.getenv("FOLLOWUPS") == "1")
   steps <- c(steps, "scripts/09_followups_sim.R", "scripts/10_coverage_margin.R", "scripts/11_ash_penalty_sim.R",

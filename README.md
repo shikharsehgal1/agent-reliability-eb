@@ -114,7 +114,8 @@ when `FOLLOWUPS=1`, together with `15_adaptive_design_sim.R` (two-stage adaptive
 allocation of runs; ~11 min), `16_tau_bench_adaptive.R` (adaptive allocation on Sonnet's
 8 runs, with a task bootstrap), `17_calibrated_sim.R` (simulation whose true G is each of
 three fits to each real dataset) and `18_verify_headline.R` (re-runs the headline and
-flagged simulation cells with fresh seeds and 1000 replicates). `19_slide_figures.R`
+flagged simulation cells with fresh seeds and 1000 replicates). `20_tau_scan.R`
+(how low tau must go before the lfdr of a 4/4 task is identified at k = 4; seconds) and `19_slide_figures.R`
 redraws figures 13 and 14 as larger, single-message slide figures from the saved tables. Set
 `NREP=20` for a quick pass. Every replicate has its own seed
 (`100000 * scenario_id + replicate`), so results do not depend on parallel scheduling.
