@@ -8,3 +8,5 @@ results/stability_curves.rds
 results/sim_log.txt
 data/raw/
 .DS_Store
+results/summary.md
+results/*_log.txt

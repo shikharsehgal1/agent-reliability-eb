@@ -115,8 +115,7 @@ allocation of runs; ~11 min), `16_tau_bench_adaptive.R` (adaptive allocation on 
 8 runs, with a task bootstrap), `17_calibrated_sim.R` (simulation whose true G is each of
 three fits to each real dataset) and `18_verify_headline.R` (re-runs the headline and
 flagged simulation cells with fresh seeds and 1000 replicates). `20_tau_scan.R`
-(how low tau must go before the lfdr of a 4/4 task is identified at k = 4; seconds) and `19_slide_figures.R`
-redraws figures 13 and 14 as larger, single-message slide figures from the saved tables. Set
+(how low tau must go before the lfdr of a 4/4 task is identified at k = 4; seconds). Set
 `NREP=20` for a quick pass. Every replicate has its own seed
 (`100000 * scenario_id + replicate`), so results do not depend on parallel scheduling.
 
@@ -147,12 +146,11 @@ R/            mixing.R       Beta-mixture G, exact oracle lfdr and marginals
               replicate.R    one replicate; aggregation with Monte Carlo SEs
               estimation.R   posterior means / moments (task-level estimation of theta)
               tau_data.R     list and read the tau-bench / tau^2-bench run files
-scripts/      01..18, run_all.R, install_deps.R, fetch_tau_bench.sh
+scripts/      01..18, 20, run_all.R, install_deps.R, fetch_tau_bench.sh
 tests/        testthat suite (formulas, normalisation, NPMLE, LP bounds, reproducibility)
-results/      tables/*.csv, figures/*.png, summary.md (all generated)
+results/      tables/*.csv, figures/*.png (all generated)
 report/       final_report.tex / .pdf (final course report; build with `tectonic`)
-presentation/ slides.tex / .pdf (10-minute talk) and qa_prep.md
-progress_report.md, references.bib
+references.bib
 ```
 
 ## Simulation design
@@ -192,7 +190,7 @@ any call at q = 0.10 in the small-k cells.
   identical count distributions give lfdr(3|3) anywhere in [0.13, 0.88].
 * The NPMLE plug-in makes calls that the oracle would not. Its frequentist FDR
   exceeded q = 0.10 (by more than 2 MCSE) in 10 of 105 primary cells for the
-  threshold rule and 31 for the step-up rule, up to 0.20, mostly where G has mass
+  threshold rule (up to 0.20) and 31 for the step-up rule (up to 0.23), mostly where G has mass
   near tau. A misspecified Beta-binomial EB reached 0.30, and got worse as J grew.
   When G is well separated from tau, plug-in EB was close to the oracle.
 * The plug-in identified set (A) is not a confidence interval: it contained the true
@@ -216,13 +214,13 @@ any call at q = 0.10 in the small-k cells.
 * Within-task run correlation 0.3 at k = 30 broke every rule, including BH (FDR 0.27)
   and the box-robust rule (0.11-0.32): their guarantees assume binomial runs. The run
   correlation rho is not identified from counts; a beta-binomial NPMLE at the true rho
-  keeps FDR <= 0.16, a wrong rho does not, and on tau-bench rho = 0.2 removes every
-  NPMLE call at 0.9. See `results/tables/lr_dependence_sim.csv`,
+  keeps FDR <= 0.16, a wrong rho does not, and an assumed rho = 0.2 removes all 41
+  NPMLE calls at 0.9 on Sonnet retail (135 of 173 across all datasets). See `results/tables/lr_dependence_sim.csv`,
   `margin_rule_sim.csv`, `tau_bench_rho_sensitivity.csv`.
 
 * **Adaptive designs** (`15_adaptive_design_sim.R`, `16_tau_bench_adaptive.R`). Four
   runs per task, then extra runs for the tasks with the most uncertain status. The
-  allocation is ignorable for the likelihood (NPMLE and posterior remain valid); A4
+  allocation is ignorable for the likelihood (NPMLE and posterior remain valid); A3
   fails, so the guaranteed rule builds its LR set from stage-1 counts only. In
   simulation (same budget as 8 runs per task) NPMLE power rose from 0.71 to 0.90 for
   separated G with FDR <= 0.024, but there was no help when G has mass near tau, and the
@@ -233,7 +231,7 @@ any call at q = 0.10 in the small-k cells.
   method calls any. An assumed run correlation rho = 0.1 removes all 84 GPT-4.1 retail
   calls.
 
-Every table, with Monte Carlo SEs, is in `results/summary.md`.
+Every table, with Monte Carlo SEs, is in `results/tables/`.
 
 ## Figures (`results/figures/`)
 

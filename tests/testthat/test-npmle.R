@@ -41,7 +41,7 @@ test_that("known-G recovery: the marginal is recovered; lfdr only when G avoids 
   expect_lt(tv, 0.02)
   # When G has little mass near tau and k is moderate, the plug-in lfdr tracks the
   # oracle. (When G has substantial mass near tau it does not, even for k = 60 and
-  # J = 5000: task-averaged errors of 0.05-0.09 were observed. See progress_report.md.)
+  # J = 5000: task-averaged errors of 0.05-0.09 were observed.)
   Gs <- G_library$separated_hi
   d <- simulate_dataset(5000, "20", Gs)
   fit <- fit_npmle(d$x, d$k)
