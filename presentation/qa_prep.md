@@ -76,7 +76,7 @@ Rubric map (3 points each):
 
 **(v) What did the follow-ups show?** (all were run; none is left as future work)
 - Margin rule, call if Pr(theta <= 0.85 | X) <= 0.1, on all 105 settings: serious-error FDR (theta <= 0.85) significantly above 0.1 in 5 settings (all overlapping G, max 0.13), versus 10 settings (max 0.20) for the sharp rule; average power for theta > 0.9 was 0.52 versus 0.37. On tau-bench held-out tries, its Sonnet retail calls succeeded 0.886 (SE 0.017) of the time: above 0.85, not above 0.9.
-- Likelihood-ratio (Wilks) confidence set instead of the Clopper-Pearson box: covered the lfdr at every count in simulation (two misses of < 1e-5, grid precision), about 9% narrower; power at k = 30, tau = 0.9 rose from 0.15 to 0.41 with FDR <= 0.002. Still no calls at k <= 10 or on tau-bench.
+- Likelihood-ratio (Wilks) confidence set instead of the Clopper-Pearson box: its coverage is only asymptotic and I checked it only in a small run, so I don't rely on it; power at k = 30, tau = 0.9 rose from 0.15 to 0.41 with FDR <= 0.002. Still no calls at k <= 10 or on tau-bench.
 - Correlated tries: beta-binomial within a task. rho is not identified from counts (de Finetti), so it is a sensitivity parameter, like the empirical null. With the true rho, NPMLE FDR <= 0.16; with a wrong rho, 0.25-0.37. On tau-bench, rho = 0.2 drops NPMLE's 41 calls at 0.9 to 0.
 - Calibrated simulation (truths = Beta fit, NPMLE, ASH-penalised NPMLE of each real dataset; they fit equally well): Beta-binomial never worse than the raw rate; NPMLE sharp rule above q in 6 of 48 truths, margin rule in 4, oracle never.
 - Re-run of 18 headline/flagged cells with fresh seeds and 1000 replicates: 3 of 59 comparisons differ by > 2 SE; all 15 flagged cells still above q.
