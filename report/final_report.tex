@@ -135,7 +135,7 @@ Mass near $\tau$ & 10 & 0 / 0 & .164 / .27 & .183 / .33 & 0 / 0\\
 \label{tab:fdr}
 \end{table}
 
-\paragraph{Guaranteed methods are honest but powerless.} With independent runs, the box-robust rule's FDR never exceeded 0.004, but at $\tau = 0.9$ it made no calls unless $k = 30$. At $\tau=0.8$ it reached power 0.23 where BH had none.
+\paragraph{Guaranteed methods are not useful for small $k$.} With independent runs, the box-robust rule's FDR never exceeded 0.004, but at $\tau = 0.9$ it made no calls unless $k = 30$. At $\tau=0.8$ it reached power 0.23 where BH had none.
 With $\alpha = q/4$ instead of $q/2$, power at $k=30$, $\tau=0.9$ (separated $G$) rose from 0.04 to 0.19 (FDR $\le 0.002$). The DKW band was looser than the box. The Wilks set was tighter. At $k=30$, $\tau=0.9$ (separated $G$, $\alpha=q/4$) its power was 0.41 versus 0.15 for the box, and 0.21 versus 0.11 with mass near $\tau$ at $\tau=0.8$, with FDR at most 0.002 everywhere. At $k \le 10$ and $\tau = 0.9$ it still made no calls.
 $[L_i, U_i]$ is an inferential interval for lfdr. At every count $x_0 = 0,\dots,k$, $k \in \{5, 10\}$, the Clopper--Pearson interval covered the true lfdr in at least 95\% of replicates (mean width 0.38--0.48), the DKW interval always (0.57--0.69). The LR interval's coverage is only asymptotic, and I checked it only in a small run, so I do not report it. The identified set at the \emph{fitted} count distribution covered the truth in as few as 1\% of replicates; it is not a confidence interval.
 
